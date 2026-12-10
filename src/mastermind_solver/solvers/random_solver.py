@@ -52,7 +52,7 @@ if __name__ == "__main__" :
         print("Incorrect Number")
         exit()
 
-    delta_time, average_delta_time, average_tries, min_tries, max_tries, _ = launch_random_solver(nb_simulations)
+    delta_time, average_delta_time, average_tries, min_tries, max_tries, _ = launch_random_solver(nb_simulations, {"length": 4, "nb_colors": 6, "repetitions": True, "seed_bool": False, "seed": None})
     print(f"Results of {nb_simulations} simulations using the Random Solver")
     print(f"Total time spent : {delta_time}")
     print(f"Time spent on 1 simulation on average : {average_delta_time}")

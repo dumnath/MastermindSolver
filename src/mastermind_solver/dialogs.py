@@ -11,6 +11,7 @@ SOLVER_COLORS = {"Random Solver" : "blue",
                  "Excluding Random Solver" : "yellow",
                  "Six Colors Solver" : "red",
                  "Excluding Six Colors Solver" : "green",
+                 "Excluding Solver" : "cyan",
                  "Knuth Algorithm Solver" : "orange",
                  "Entropy Solver" : "purple"
 }

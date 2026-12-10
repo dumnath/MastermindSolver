@@ -1,6 +1,6 @@
 import random as rd
-from itertools import product
 from math import log2
+from .functions import create_combination, create_S, check_answer_adv_algo
 import time
 
 ENTROPY_SOLVER_DESCRIPTION = """The Entropy Solver is a more complex algorithm that uses an entropy-based strategy to find the secret code.
@@ -11,44 +11,11 @@ color_list = ['red', 'blue', 'green', 'yellow', 'black', 'orange', 'brown', 'pur
 EQUIVALENCES = {"red" : 1, "blue" : 2, "green" : 3, "yellow" : 4, "black" : 5, "orange" : 6, "brown" : 7, "purple" : 8}
 REVERSE_EQUIVALENCES = {1 : "red", 2 : "blue", 3 : "green", 4 : "yellow", 5 : "black", 6 : "orange", 7 : "brown", 8 : "purple"}
 
-def create_combination(length, nb_colors, repetitions, rng) :
-    if rng == None :
-        rng = rd
-    if repetitions:
-        return tuple(
-            rng.randint(1, nb_colors)
-            for _ in range(length)
-        )
-    return tuple(rng.sample(range(1, nb_colors + 1), length))
-
-def create_S(comb_length, nb_colors, repetitions) :
-    S = list(product(range(1,nb_colors+1), repeat=comb_length))
-    if not repetitions :
-        S = [code for code in S if len(set(code)) == len(code)]
-    return S
-
-def check_answer(solution, given_answer) :
-    solution_copy = list(solution)
-    answer_copy = list(given_answer)
-    well_placed = 0
-    wrong_placed = 0
-
-    for i in range(len(solution_copy)) :
-        if solution_copy[i] == answer_copy[i] :
-            well_placed += 1
-            solution_copy[i], answer_copy[i] = None, None
-    for i in range(len(solution_copy)):
-        if answer_copy[i] is not None and answer_copy[i] in solution_copy:
-            wrong_placed += 1
-            j = solution_copy.index(answer_copy[i])
-            solution_copy[j] = None
-
-    return well_placed, wrong_placed
 
 def entropy(S, guess) :
     groups = {}
     for code in S :
-        response = check_answer(code, guess)
+        response = check_answer_adv_algo(code, guess)
         groups[response] = groups.get(response, 0) + 1
 
     n = len(S)
@@ -70,15 +37,15 @@ def launch_game(comb_length, nb_colors, repetitions, rng) :
     S_complet = create_S(comb_length, nb_colors, repetitions)
     S_possible = S_complet
     guess =  tuple((i // 2) + 1 for i in range(comb_length))
-    response = check_answer(solution, guess)
+    response = check_answer_adv_algo(solution, guess)
     tries +=1
     if response == (comb_length,0) :
         return tries
     else :
         while True :
-            S_possible = [code for code in S_possible if check_answer(code, guess) == response]
+            S_possible = [code for code in S_possible if check_answer_adv_algo(code, guess) == response]
             guess = best_guess(S_complet, S_possible)
-            response = check_answer(solution, guess)
+            response = check_answer_adv_algo(solution, guess)
             tries +=1
             if response == (comb_length,0):
                 return tries

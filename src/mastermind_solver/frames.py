@@ -10,6 +10,7 @@ from .solvers.excluding_random_solver import launch_excluding_random_solver, EXC
 from .solvers.random_solver import launch_random_solver, RANDOM_SOLVER_DESCRIPTION
 from .solvers.six_colors_solver import launch_six_colors_solver, SIX_COLORS_SOLVER_DESCRIPTION
 from .solvers.excluding_six_colors_solver import launch_excluding_six_colors_solver, EXCLUDING_SIX_COLORS_SOLVER_DESCRIPTION
+from .solvers.excluding_solver import launch_excluding_solver, EXCLUDING_SOLVER_DESCRIPTION
 from .solvers.knuth_algorithm import launch_knuth_algorithm_solver, KNUTH_ALGORITHM_SOLVER_DESCRIPTION
 from .solvers.entropy_solver import launch_entropy_solver, ENTROPY_SOLVER_DESCRIPTION
 from .solvers.functions import color_list
@@ -35,6 +36,7 @@ SOLVER = {"Random Solver" : launch_random_solver,
             "Excluding Random Solver" : launch_excluding_random_solver,
             "Six Colors Solver" : launch_six_colors_solver,
             "Excluding Six Colors Solver" : launch_excluding_six_colors_solver,
+            "Excluding Solver" : launch_excluding_solver,
             "Knuth Algorithm Solver" : launch_knuth_algorithm_solver,
             "Entropy Solver" : launch_entropy_solver
 }
@@ -43,6 +45,7 @@ SOLVER_DESCRIPTION = {"Random Solver" : RANDOM_SOLVER_DESCRIPTION,
                     "Excluding Random Solver" : EXCLUDING_RANDOM_SOLVER_DESCRIPTION,
                     "Six Colors Solver" : SIX_COLORS_SOLVER_DESCRIPTION,
                     "Excluding Six Colors Solver" : EXCLUDING_SIX_COLORS_SOLVER_DESCRIPTION,
+                    "Excluding Solver" : EXCLUDING_SOLVER_DESCRIPTION,
                     "Knuth Algorithm Solver" : KNUTH_ALGORITHM_SOLVER_DESCRIPTION,
                     "Entropy Solver" : ENTROPY_SOLVER_DESCRIPTION
 }
