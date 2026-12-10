@@ -1,0 +1,51 @@
+{
+    "objective" : {
+        "title" : "Objective",
+        "text" : "Deduce the secret code chosen by the code-maker before you run out of guesses."
+    },
+
+    "how_to_play" : {
+        "title" : "How to Play",
+        "text" : "• The computer randomly selects a sequence of three to six colored pegs, depending on the game settings. \n\n• Colors may be reused unless the player disables this functionality.\n\n• The code-breaker makes a guess by filling a row with colored pegs.\n\n• After each guess, the computer gives score pegs:\n    → One black peg for each peg that is correct in both color and position.\n    → One white peg for each peg that is correct in color but not in position.\nScore pegs do not indicate which guessed pegs they belong to. All black pegs are shown before white pegs."
+    },
+
+    "win_lose" : {
+        "title" : "Winning and Losing",
+        "text" : "• The code-breaker wins if they guess the secret code within the allowed number of attempts.\n• The code-breaker loses if they fail to guess the secret code within the allowed number of attempts."
+    },
+
+    "game_settings" : {
+        "title" : "Game Settings",
+        "text" : "The game features several settings that can be adjusted to change the difficulty and the gameplay experience."
+    },
+
+    "game_modes" : {
+        "title" : "Game Modes",
+        "text" : "The game offers different difficulty presets, going from easy to difficult. To use your own settings, select the custom option and adjust the settings to your liking."
+    },
+
+    "code_length" : {
+        "title" : "Code Length",
+        "text" : "The code length can be set to any value between three and six pegs. The longer the code, the more difficult it is to guess."
+    },
+
+    "number_of_colors" : {
+        "title" : "Number of colors",
+        "text" : "The number of colors can be set to any value between three and eight. The more colors there are, the more difficult the code is to guess."
+    },
+
+    "repetition" : {
+        "title" : "Repetition",
+        "text" : "The code-maker can choose whether or not to allow repeated colors in the secret code. If repetition is allowed, the code-breaker may have to guess the same color multiple times."
+    },
+
+    "maximum_attempts" : {
+        "title" : "Maximum Attempts",
+        "text" : "The maximum number of attempts can be set to any value between six and fifteen. The fewer attempts allowed, the more difficult it is to guess the code."
+    },
+
+    "hints" : {
+        "title" : "Hints",
+        "text" : "The player can enable the possiblity to ask for hints during the game. Those hints are provided by the computer using Knuth's algorithm, which explains why it is not recommended to use this option if there are more than six colors and four pegs to guess. He can also choose to limit the number of hints available during the game."
+    }
+}

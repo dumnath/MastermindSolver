@@ -1,0 +1,310 @@
+QWidget {
+    background-color: #1e1e1e;
+    color: #f4f7f9;
+}
+
+QLabel {
+    background-color: transparent;
+}
+
+QLabel[title="true"] {
+    font-size: 30px;
+    font-weight: bold;
+    color: PRIMARY;
+}
+QLabel[sub-title="true"] {
+    font-size: 16px;
+    font-weight: bold;
+    color: PRIMARY;
+}
+
+QPushButton {
+    background-color: PRIMARY;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 15px;
+}
+QPushButton:hover {
+    background-color: HOVER;
+}
+QPushButton:pressed {
+    background-color: PRESSED;
+}
+QPushButton:disabled {
+    background-color: DISABLED;
+    color: #cccccc;
+}
+
+QGroupBox {
+    background-color: #2a2a2a;
+    border: 1px solid #444;
+    border-radius: 8px;
+    margin-top: 10px;
+    padding: 10px;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 5px;
+    color: PRIMARY;
+}
+
+QSpinBox {
+    background-color: #1e1e1e;
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 2px 8px;
+}
+
+QSpinBox::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 20px;
+    border-left: 1px solid #444;
+    border-bottom: 1px solid #444;
+    border-top-right-radius: 5px;
+}
+
+QSpinBox::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 20px;
+    border-left: 1px solid #444;
+    border-bottom-right-radius: 5px;
+}
+
+QSpinBox::up-arrow {
+    image: url(:/Icons/arrow_up.svg);
+}
+QSpinBox::down-arrow {
+    image: url(:/Icons/arrow_down.svg);
+}
+
+QComboBox {
+    background-color: #1e1e1e;
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 2px 8px;
+}
+
+QComboBox::drop-down {
+    subcontrol-position: top right;
+    width: 20px;
+    border-left: 1px solid #444;
+}
+
+QComboBox::down-arrow {
+    image: url(:/Icons/arrow_down.svg);
+}
+
+QComboBox:disabled, QSpinBox:disabled {
+    background-color: DISABLED;
+}
+
+QCheckBox {
+    background-color: transparent;
+}
+
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border: 1px solid #444;
+    border-radius: 3px;
+}
+
+QCheckBox::indicator:checked {
+    image: url(:/Icons/check.svg);
+}
+
+QCheckBox::indicator:disabled {
+    background-color : DISABLED;
+}
+
+QCheckBox::indicator:checked:disabled {
+    image: url(:/Icons/check-disabled.svg);
+}
+
+QScrollBar:vertical{
+    background-color: #1e1e1e;
+    width: 12px;
+    border: none;
+    margin: 0px;
+    border-radius: 6px;
+}
+
+QScrollBar:horizontal {
+    background-color: #1e1e1e;
+    height: 12px;
+    border: none;
+    margin: 0px;
+    border-radius: 6px;
+}
+
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
+    background-color: PRIMARY;
+    min-height: 30px;
+    border-radius: 6px;
+}
+
+QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover{
+    background-color: HOVER;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical,
+QScrollBar::add-line:horizontal,
+QScrollBar::sub-line:horizontal {
+    height: 0px;
+    border: none;
+}
+
+QScrollBar::add-page:vertical,
+QScrollBar::sub-page:vertical,
+QScrollBar::add-page:horizontal,
+QScrollBar::sub-page:horizontal {
+    background-color: transparent;
+}
+
+QLabel[result=true] {
+    background-color: #2a2a2a;
+    border: 1px solid #444;
+    border-radius: 8px;
+    padding: 10px;
+}
+
+QLabel[role="peg"] {
+    background-color: #2a2a2a;
+    border: 2px solid #444;
+    border-radius: 10px;
+    min-width: 35px;
+    max-width: 35px;
+    min-height: 20px;
+    max-height: 20px;
+}
+
+QPushButton[role="palette"] {
+    border: 2px solid #444;
+    border-radius: 10px;
+}
+QPushButton[role="palette"]:hover {
+    border: 3px solid #2a2a2a;
+}
+QPushButton[role="palette"][color="red"], QLabel[role="peg"][color="red"] {
+    background-color : #fc2323;
+}
+QPushButton[role="palette"][color="black"], QLabel[role="peg"][color="black"] {
+    background-color : black;
+}
+QPushButton[role="palette"][color="green"], QLabel[role="peg"][color="green"] {
+    background-color : #2afb27;
+}
+QPushButton[role="palette"][color="yellow"], QLabel[role="peg"][color="yellow"] {
+    background-color : yellow;
+}
+QPushButton[role="palette"][color="blue"], QLabel[role="peg"][color="blue"] {
+    background-color : #3b9cfe;
+}
+QPushButton[role="palette"][color="orange"], QLabel[role="peg"][color="orange"] {
+    background-color : orange;
+}
+QPushButton[role="palette"][color="brown"], QLabel[role="peg"][color="brown"] {
+    background-color : #8f5306;
+}
+QPushButton[role="palette"][color="purple"], QLabel[role="peg"][color="purple"] {
+    background-color : #ed28a2;
+}
+
+QPushButton[role="cancel"] {
+    background-color: transparent;
+    border: 0;
+}
+QPushButton[role="cancel"]:hover {
+    background-color: #2a2a2a;
+}
+
+QLabel[role="feedback"] {
+    border-radius: 8px;
+    min-width: 16px;
+    max-width: 16px;
+    min-height: 16px;
+    max-height: 16px;
+}
+QLabel[role="feedback"][color="black"] {
+    background-color: #050505;
+    border: 2px solid #292929;
+}
+QLabel[role="feedback"][color="white"] {
+    background-color: #ffffff;
+    border: 2px solid #dddddd;
+}
+QLabel[role="description"] {
+    font-size : 10px;
+    color : #b4b4b4;
+}
+
+
+QSlider {
+    background-color: transparent;
+    min-height: 30px;
+}
+
+QSlider::groove:horizontal {
+    background-color: #444;
+    height: 6px;
+    border-radius: 3px;
+}
+
+QSlider::sub-page:horizontal {
+    background-color: PRIMARY;
+    border-radius: 3px;
+}
+
+QSlider::handle:horizontal {
+    background-color: PRIMARY;
+    width: 16px;
+    height: 16px;
+    margin: -5px 0;
+    border-radius: 8px;
+}
+
+QSlider::handle:horizontal:hover {
+    background-color: HOVER;
+}
+
+QTabBar::tab {
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border: 1px solid #444;
+    border-bottom-color: #1e1e1e;
+    padding: 7px;
+}
+
+QTabBar::tab:selected {
+    background-color: PRIMARY;
+}
+
+QTabBar::tab:hover {
+    background-color: #2a2a2a;
+}
+
+QTabBar::tab:selected:hover {
+    background-color: HOVER;
+}
+
+QToolButton {
+    background-color: #1e1e1e;
+    border: 1px solid #444;
+    border-radius: 4px;
+}
+QToolButton:hover {
+    background-color: #2a2a2a;
+    margin-left: 2px;
+}
+QLabel[text_description="true"] {
+    background-color: #2a2a2a;
+    border: 1px solid #444;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    padding: 10px;
+}

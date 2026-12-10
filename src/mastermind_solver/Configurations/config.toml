@@ -1,0 +1,23 @@
+[game]
+difficulty = "normal"
+length = 4
+nb_colors = 6
+repetitions = true
+max_attempts = 10
+hints = true
+max_hints = 3
+
+[simulation] # Comparison uses the same settings
+length = 4
+nb_colors = 6
+repetitions = true
+decimal = 5
+save_format = ".csv"
+seed_bool = true
+seed = 272727
+
+[app]
+style = "light"
+primary-color = "#55aaff"
+font-family = "Noto Sans"
+font-size = 12

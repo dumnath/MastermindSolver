@@ -1,0 +1,13 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+    <qresource prefix="/">
+        <file alias="Themes/dark.qss">src/mastermind_solver/Themes/dark.qss</file>
+        <file alias="Themes/light.qss">src/mastermind_solver/Themes/light.qss</file>
+        <file alias="Icons/arrow_down.svg">src/mastermind_solver/Themes/Icons/arrow_down.svg</file>
+        <file alias="Icons/arrow_up.svg">src/mastermind_solver/Themes/Icons/arrow_up.svg</file>
+        <file alias="Icons/cancel.png">src/mastermind_solver/Themes/Icons/cancel.png</file>
+        <file alias="Icons/check-disabled.svg">src/mastermind_solver/Themes/Icons/check-disabled.svg</file>
+        <file alias="Icons/check.svg">src/mastermind_solver/Themes/Icons/check.svg</file>
+        <file alias="Icons/logo.ico">src/mastermind_solver/Themes/Icons/logo.ico</file>
+    </qresource>
+</RCC>
