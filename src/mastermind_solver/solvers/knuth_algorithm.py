@@ -4,7 +4,7 @@ import time
 
 KNUTH_ALGORITHM_SOLVER_DESCRIPTION = """The Knuth Algorithm Solver is a more complex algorithm that uses a minimax strategy to find the secret code.
 It starts with an initial guess, and then uses the feedback from that guess to eliminate all impossible combinations from the set of possible combinations. To find the next guess, it evaluates all possible guesses and selects the one that minimizes the maximum number of remaining possibilities, based on the feedback it could recieve.
-This approach is currently the most efficient algorithm, in terms of the number of tries needed to solve the Mastermind game (5 max), but it is also the slowest of all, due to the complexity of the calculations involved in determining the next guess."""
+This approach is currently one of the most efficient algorithms, in terms of the number of tries needed to solve the Mastermind game (5 max), but it is also the slowest of all, due to the complexity of the calculations involved in determining the next guess."""
 
 color_list = ['red', 'blue', 'green', 'yellow', 'black', 'orange', 'brown', 'purple']
 EQUIVALENCES = {"red" : 1, "blue" : 2, "green" : 3, "yellow" : 4, "black" : 5, "orange" : 6, "brown" : 7, "purple" : 8}
