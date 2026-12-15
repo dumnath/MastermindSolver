@@ -9,5 +9,15 @@
         <file alias="Icons/check-disabled.svg">src/mastermind_solver/Themes/Icons/check-disabled.svg</file>
         <file alias="Icons/check.svg">src/mastermind_solver/Themes/Icons/check.svg</file>
         <file alias="Icons/logo.ico">src/mastermind_solver/Themes/Icons/logo.ico</file>
+        
+        <file alias="Icons/collapse.svg">src/mastermind_solver/Themes/Icons/collapse.svg</file>
+        <file alias="Icons/compare.svg">src/mastermind_solver/Themes/Icons/compare.svg</file>
+        <file alias="Icons/expand.svg">src/mastermind_solver/Themes/Icons/expand.svg</file>
+        <file alias="Icons/history.svg">src/mastermind_solver/Themes/Icons/history.svg</file>
+        <file alias="Icons/home.svg">src/mastermind_solver/Themes/Icons/home.svg</file>
+        <file alias="Icons/info.svg">src/mastermind_solver/Themes/Icons/info.svg</file>
+        <file alias="Icons/play.svg">src/mastermind_solver/Themes/Icons/play.svg</file>
+        <file alias="Icons/settings.svg">src/mastermind_solver/Themes/Icons/settings.svg</file>
+        <file alias="Icons/simulate.svg">src/mastermind_solver/Themes/Icons/simulate.svg</file>
     </qresource>
 </RCC>

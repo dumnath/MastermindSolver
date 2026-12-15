@@ -1,7 +1,8 @@
-from PySide6.QtWidgets import QMainWindow, QApplication
+from PySide6.QtWidgets import QMainWindow, QApplication, QWidget, QHBoxLayout, QStackedWidget
 from PySide6.QtGui import QIcon, QFont, QColor
 from PySide6.QtCore import QFile, QTextStream
-from mastermind_solver.frames import MenuFrame, SimulationFrame, ComparisonFrame, PlayFrame, SettingsFrame, InformationFrame
+from mastermind_solver.sidebar import SideBar
+from mastermind_solver.frames import HomePageFrame, SimulationFrame, ComparisonFrame, PlayFrame, SettingsFrame, InformationFrame, HistoryFrame
 from mastermind_solver.config import config_path
 import tomlkit as tlk
 
@@ -17,26 +18,43 @@ class MainWindow(QMainWindow) :
 
         self.apply_font()
         self.apply_style()
-        self.main_widget = MenuFrame(self)
+        self.main_widget = QWidget()
+        self.main_layout = QHBoxLayout(self.main_widget)
+        self.sidebar = SideBar(self)
+        self.main_layout.addWidget(self.sidebar)
+
+        self.stacked_widget = QStackedWidget()
+        self.stacked_widget.addWidget(HomePageFrame(self))
+        self.stacked_widget.addWidget(SimulationFrame(self, self.simulation_settings))
+        self.stacked_widget.addWidget(ComparisonFrame(self, self.simulation_settings))
+        self.stacked_widget.addWidget(PlayFrame(self, self.game_settings))
+        self.stacked_widget.addWidget(HistoryFrame(self))
+        self.stacked_widget.addWidget(SettingsFrame(self, self.game_settings, self.simulation_settings, self.app_settings))
+        self.stacked_widget.addWidget(InformationFrame(self))
+        self.main_layout.addWidget(self.stacked_widget)
+
         self.setCentralWidget(self.main_widget)
 
-    def show_menu(self) :
-        self.main_widget = MenuFrame(self)
+    def show_home(self) :
+        self.stacked_widget.setCurrentIndex(0)
         self.setCentralWidget(self.main_widget)
     def show_simulation(self) :
-        self.main_widget = SimulationFrame(self, self.simulation_settings)
+        self.stacked_widget.setCurrentIndex(1)
         self.setCentralWidget(self.main_widget)
     def show_comparison(self):
-        self.main_widget = ComparisonFrame(self, self.simulation_settings)
+        self.stacked_widget.setCurrentIndex(2)
         self.setCentralWidget(self.main_widget)
     def show_play(self):
-        self.main_widget = PlayFrame(self, self.game_settings)
+        self.stacked_widget.setCurrentIndex(3)
+        self.setCentralWidget(self.main_widget)
+    def show_history(self):
+        self.stacked_widget.setCurrentIndex(4)
         self.setCentralWidget(self.main_widget)
     def show_settings(self):
-        self.main_widget = SettingsFrame(self, self.game_settings, self.simulation_settings, self.app_settings)
+        self.stacked_widget.setCurrentIndex(5)
         self.setCentralWidget(self.main_widget)
-    def show_info(self) :
-        self.main_widget = InformationFrame(self)
+    def show_info(self):
+        self.stacked_widget.setCurrentIndex(6)
         self.setCentralWidget(self.main_widget)
 
     def apply_font(self) :

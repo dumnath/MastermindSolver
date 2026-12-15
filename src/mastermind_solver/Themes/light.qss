@@ -3,6 +3,12 @@ QWidget {
     color: #1e1e1e;
 }
 
+QWidget[sidebar="true"] {
+    background-color: white;
+    border: 1px solid #dddddd;
+    border-radius: 8px;
+}
+
 QLabel {
     background-color: transparent;
 }

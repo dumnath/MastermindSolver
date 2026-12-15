@@ -55,19 +55,15 @@ FONT_SIZE = [10, 12, 14]
 with open(find_path("Configurations/texts.json"), "r", encoding="UTF-8") as file :
     TEXTS = json.load(file)
 
-class MenuFrame(QWidget) :
+class HomePageFrame(QWidget) :
     def __init__(self, parent) :
         super().__init__(parent)
         self.parent = parent
 
         self.main_layout = QVBoxLayout()
+        self.main_layout.setContentsMargins(0, 0, 0, 0)
+        self.main_layout.setSpacing(0)
         self.setLayout(self.main_layout)
-
-        #========== MENU LAYOUT ==========#
-        self.menu_layout = QVBoxLayout()
-        self.main_layout.setSpacing(10)
-        self.main_layout.setContentsMargins(50, 40, 50, 40)
-        self.main_layout.addLayout(self.menu_layout)
 
         self.title = QLabel("Mastermind Simulator")
         self.title.setProperty("title", True)
@@ -75,50 +71,15 @@ class MenuFrame(QWidget) :
         self.subtitle = QLabel("Play, simulate and compare strategies")
         self.subtitle.setProperty("sub-title", True)
         self.subtitle.setAlignment(Qt.AlignCenter)
-        
-        self.play_btn = QPushButton("Play")
-        self.play_btn.setMinimumHeight(55)
-        self.simulate_btn = QPushButton("Simulate")
-        self.simulate_btn.setMinimumHeight(55)
-        self.compare_btn = QPushButton("Compare Simulators")
-        self.compare_btn.setMinimumHeight(55)
-        self.settings_btn = QPushButton("Settings")
-        self.settings_btn.setMinimumHeight(55)
-        self.info_btn = QPushButton("Information")
-        self.info_btn.setMinimumHeight(55)
+        self.main_layout.addWidget(self.title)
+        self.main_layout.addWidget(self.subtitle)
+        self.main_layout.addStretch()
 
-        self.simulate_btn.clicked.connect(self.simulate_button_clicked)
-        self.compare_btn.clicked.connect(self.compare_button_clicked)
-        self.play_btn.clicked.connect(self.play_button_clicked)
-        self.settings_btn.clicked.connect(self.settings_button_clicked)
-        self.info_btn.clicked.connect(self.info_button_clicked)
-
-        self.menu_layout.addStretch()
-        self.menu_layout.addWidget(self.title)
-        self.menu_layout.addWidget(self.subtitle)
-        self.menu_layout.addSpacing(40)
-        self.menu_layout.addWidget(self.play_btn)
-        self.menu_layout.addWidget(self.simulate_btn)
-        self.menu_layout.addWidget(self.compare_btn)
-        self.menu_layout.addWidget(self.settings_btn)
-        self.menu_layout.addWidget(self.info_btn)
-        self.menu_layout.addStretch()
-
-
-    def simulate_button_clicked(self) :
-        self.parent.show_simulation()
-
-    def compare_button_clicked(self):
-        self.parent.show_comparison()
-
-    def play_button_clicked(self) :
-        self.parent.show_play()
-
-    def settings_button_clicked(self) :
-        self.parent.show_settings()
-
-    def info_button_clicked(self) :
-        self.parent.show_info()
+        self.wip = QLabel("WORK IN PROGRESS")
+        self.wip.setProperty("title", True)
+        self.wip.setAlignment(Qt.AlignCenter)
+        self.main_layout.addWidget(self.wip)
+        self.main_layout.addStretch()
 
 class SimulationFrame(QWidget) :
     def __init__(self, parent, settings) :
@@ -128,16 +89,6 @@ class SimulationFrame(QWidget) :
 
         self.main_layout = QVBoxLayout()
         self.setLayout(self.main_layout)
-
-        #========== BACK TO MENU =========#
-        #=================================#
-        self.back_layout = QHBoxLayout()
-        self.back_btn = QPushButton("Menu")
-        self.back_btn.clicked.connect(self.parent.show_menu)
-        self.back_layout.addWidget(self.back_btn)
-        self.back_layout.addStretch()
-        self.main_layout.addLayout(self.back_layout)
-
         #=========== Title ==========#
         #============================#
         self.title = QLabel("Simulation")
@@ -233,7 +184,6 @@ class SimulationFrame(QWidget) :
         self.main_layout.addWidget(self.run_simulation_btn)
 
     def run_simulation(self) :
-        self.back_btn.setEnabled(False)
         #=====Disable basic simulation=====#
         self.run_simulation_btn.setEnabled(False)
         self.modele_choice_cb.setEnabled(False)
@@ -283,8 +233,6 @@ class SimulationFrame(QWidget) :
 
         self.results_display = SimulationResultsWindow(self.parent, display, results, self.nb_simulations, solver_name, self.settings)
         self.results_display.exec()
-        
-        self.back_btn.setEnabled(True)
         #=====Enable Basic Simulation=====#
         self.run_simulation_btn.setEnabled(True)
         self.modele_choice_cb.setEnabled(True)
@@ -316,13 +264,6 @@ class ComparisonFrame(QWidget) :
         self.main_layout = QVBoxLayout()
         self.setLayout(self.main_layout)
 
-        #=====Back to menu=====#
-        self.back_layout = QHBoxLayout()
-        self.back_btn = QPushButton("Menu")
-        self.back_btn.clicked.connect(self.parent.show_menu)
-        self.back_layout.addWidget(self.back_btn)
-        self.back_layout.addStretch()
-        self.main_layout.addLayout(self.back_layout)
         #=====Title=====#
         self.title = QLabel("Simulator Comparison")
         self.title.setAlignment(Qt.AlignCenter)
@@ -428,7 +369,6 @@ class ComparisonFrame(QWidget) :
                 sender.setChecked(True)
 
     def run_comparison(self):
-        self.back_btn.setEnabled(False)
         self.nb_simulations_sb.setEnabled(False)
         for chb in self.solver_checkboxes.values() :
             chb.setEnabled(False)
@@ -507,7 +447,6 @@ class ComparisonFrame(QWidget) :
         self.results_display = ComparisonResultsWindow(self.parent, display, self.results, self.nb_simulations, self.settings)
         self.results_display.exec()
         #=====Enable Comparison=====#
-        self.back_btn.setEnabled(True)
         self.nb_simulations_sb.setEnabled(True)
         for chb in self.solver_checkboxes.values() :
             chb.setEnabled(True)
@@ -535,15 +474,6 @@ class PlayFrame(QWidget) :
         self.main_layout = QVBoxLayout()
         self.setLayout(self.main_layout)
         
-        #========== BACK TO MENU =========#
-        #=================================#
-        self.back_layout = QHBoxLayout()
-        self.back_btn = QPushButton("Menu")
-        self.back_btn.clicked.connect(self.parent.show_menu)
-        self.back_layout.addWidget(self.back_btn)
-        self.back_layout.addStretch()
-        self.main_layout.addLayout(self.back_layout)
-
         #========== TITLE ==========#
         #===========================#
         self.title = QLabel("Mastermind Game")
@@ -756,15 +686,6 @@ class SettingsFrame(QWidget) :
 
         self.main_layout = QVBoxLayout()
         self.setLayout(self.main_layout)
-
-        #========== BACK TO MENU =========#
-        #=================================#
-        self.back_layout = QHBoxLayout()
-        self.back_btn = QPushButton("Menu")
-        self.back_btn.clicked.connect(self.save_and_back)
-        self.back_layout.addWidget(self.back_btn)
-        self.back_layout.addStretch()
-        self.main_layout.addLayout(self.back_layout)
 
         #========== SETTINGS ==========#
         #==============================#
@@ -993,7 +914,7 @@ class SettingsFrame(QWidget) :
         self.save_game_settings()
         self.save_simulation_settings()
         self.parent.save_settings()
-        self.parent.show_menu()
+        self.parent.show_home()
 
     def validate_combination(self):
         if self.repetitions_chb.isChecked():
@@ -1016,15 +937,6 @@ class InformationFrame(QWidget) :
         self.main_layout = QVBoxLayout()
         self.setLayout(self.main_layout)
         
-        #========== BACK TO MENU =========#
-        #=================================#
-        self.back_layout = QHBoxLayout()
-        self.back_btn = QPushButton("Menu")
-        self.back_btn.clicked.connect(self.parent.show_menu)
-        self.back_layout.addWidget(self.back_btn)
-        self.back_layout.addStretch()
-        self.main_layout.addLayout(self.back_layout)
-
         #========== TAB WIDGET ==========#
         #================================#
         self.tab_widget = QTabWidget(movable=False, tabsClosable=False)
@@ -1144,3 +1056,16 @@ class InformationFrame(QWidget) :
         title.setProperty("description_text", label)
 
         return title, label
+
+
+
+class HistoryFrame(QWidget) :
+    def __init__(self, parent) :
+        super().__init__(parent)
+        self.parent = parent
+
+        self.main_layout = QVBoxLayout(self)
+        self.wip = QLabel("WORK IN PROGRESS")
+        self.wip.setProperty("title", True)
+        self.wip.setAlignment(Qt.AlignCenter)
+        self.main_layout.addWidget(self.wip)

@@ -70,3 +70,7 @@ class MastermindGame(QObject) :
             raise ValueError("Problem while calculating the hint : S_possible is empty")
         best_guess = [REVERSE_EQUIVALENCES[number] for number in best_guess_tuple]
         return best_guess, self.hints_left
+
+class HistoryLoader(QObject):
+    def __init__(self):
+        super().__init__()
