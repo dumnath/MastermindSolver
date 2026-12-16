@@ -82,3 +82,7 @@ class SideBar(QWidget):
             self.collapse_btn.setIcon(QIcon(":/Icons/collapse.svg"))
 
         self.expanded = not self.expanded
+
+    def enabled(self, enabled_status) :
+        for button in self.buttons.values() :
+            button.setEnabled(enabled_status)

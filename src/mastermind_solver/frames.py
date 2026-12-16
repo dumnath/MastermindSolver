@@ -56,7 +56,7 @@ with open(find_path("Configurations/texts.json"), "r", encoding="UTF-8") as file
     TEXTS = json.load(file)
 
 class HomePageFrame(QWidget) :
-    def __init__(self, parent) :
+    def __init__(self, parent, game_settings) :
         super().__init__(parent)
         self.parent = parent
 
@@ -73,13 +73,88 @@ class HomePageFrame(QWidget) :
         self.subtitle.setAlignment(Qt.AlignCenter)
         self.main_layout.addWidget(self.title)
         self.main_layout.addWidget(self.subtitle)
+        self.pegs_layout = QHBoxLayout()
+        self.pegs_layout.setContentsMargins(15, 20, 15, 15)
+        self.pegs_layout.setSpacing(5)
+        self.pegs_layout.addStretch()
+        colors = [color_list[i] for i in range(game_settings["nb_colors"])]
+        for color in colors :
+            btn = QPushButton()
+            btn.setFixedSize(25, 25)
+            btn.setProperty("role", "palette")
+            btn.setProperty("color", color)
+            btn.setEnabled(False)
+            self.pegs_layout.addWidget(btn)
+        self.pegs_layout.addStretch()
+        self.main_layout.addLayout(self.pegs_layout)
+
+        self.gb_welcome = QGroupBox()
+        self.gb_layout = QVBoxLayout(self.gb_welcome)
+        self.description = QLabel("Discover, experiment and master the art of code breaking.")
+        self.description.setAlignment(Qt.AlignCenter)
+        self.gb_layout.addWidget(self.description)
+        self.main_layout.addWidget(self.gb_welcome)
+
+        self.cards_layout = QHBoxLayout()
+        self.cards_layout.setSpacing(10)
+        self.main_layout.addLayout(self.cards_layout)
+
+        self.play_card = self.create_card("Play", "Challenge yourself and test your deduction skills.", "Start playing", self.parent.show_play)
+        self.simulate_card = self.create_card("Simulate", "Experiment with algorithms and compare their performance.", "Run Simulation", self.parent.show_simulation)
+
+        self.cards_layout.addWidget(self.play_card)
+        self.cards_layout.addWidget(self.simulate_card)
+
+        self.stats_layout = QHBoxLayout()
+        self.stats_layout.setContentsMargins(15, 25, 15, 15)
+        self.main_layout.addLayout(self.stats_layout)
+
+        self.color_stat = self.create_stat(game_settings["nb_colors"], "Colors")
+        self.stats_layout.addWidget(self.color_stat)
+        self.stats_layout.addWidget(self.create_separator())
+        self.pos_stat = self.create_stat(game_settings["length"], "Positions")
+        self.stats_layout.addWidget(self.pos_stat)
+        self.stats_layout.addWidget(self.create_separator())
+        self.possibilities_stat = self.create_stat(game_settings["nb_colors"]**game_settings["length"], "Possibilities")
+        self.stats_layout.addWidget(self.possibilities_stat)
+
         self.main_layout.addStretch()
 
-        self.wip = QLabel("WORK IN PROGRESS")
-        self.wip.setProperty("title", True)
-        self.wip.setAlignment(Qt.AlignCenter)
-        self.main_layout.addWidget(self.wip)
-        self.main_layout.addStretch()
+    def create_card(self, title, description_text, btn_description, callback) :
+        card = QGroupBox()
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(15, 20, 15, 15)
+        layout.setSpacing(12)
+        label = QLabel(title)
+        label.setProperty("sub-title", True)
+        label.setAlignment(Qt.AlignCenter)
+        description = QLabel(description_text)
+        description.setWordWrap(True)
+        button = QPushButton(btn_description)
+        button.clicked.connect(callback)
+        layout.addWidget(label)
+        layout.addWidget(description)
+        layout.addWidget(button)
+        return card
+
+    def create_stat(self, value, description) :
+        stat = QWidget()
+        layout = QVBoxLayout(stat)
+        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setSpacing(5)
+        value_label = QLabel(str(value))
+        value_label.setAlignment(Qt.AlignCenter)
+        description_label = QLabel(description)
+        description_label.setAlignment(Qt.AlignCenter)
+        layout.addWidget(value_label)
+        layout.addWidget(description_label)
+        return stat
+
+    def create_separator(self) :
+        separator = QFrame()
+        separator.setFrameShape(QFrame.VLine)
+        return separator
+        
 
 class SimulationFrame(QWidget) :
     def __init__(self, parent, settings) :
@@ -184,6 +259,7 @@ class SimulationFrame(QWidget) :
         self.main_layout.addWidget(self.run_simulation_btn)
 
     def run_simulation(self) :
+        self.parent.sidebar.enabled(False)
         #=====Disable basic simulation=====#
         self.run_simulation_btn.setEnabled(False)
         self.modele_choice_cb.setEnabled(False)
@@ -233,6 +309,7 @@ class SimulationFrame(QWidget) :
 
         self.results_display = SimulationResultsWindow(self.parent, display, results, self.nb_simulations, solver_name, self.settings)
         self.results_display.exec()
+        self.parent.sidebar.enabled(True)
         #=====Enable Basic Simulation=====#
         self.run_simulation_btn.setEnabled(True)
         self.modele_choice_cb.setEnabled(True)
@@ -369,6 +446,7 @@ class ComparisonFrame(QWidget) :
                 sender.setChecked(True)
 
     def run_comparison(self):
+        self.parent.sidebar.enabled(False)
         self.nb_simulations_sb.setEnabled(False)
         for chb in self.solver_checkboxes.values() :
             chb.setEnabled(False)
@@ -446,6 +524,7 @@ class ComparisonFrame(QWidget) :
         }
         self.results_display = ComparisonResultsWindow(self.parent, display, self.results, self.nb_simulations, self.settings)
         self.results_display.exec()
+        self.parent.sidebar.enabled(True)
         #=====Enable Comparison=====#
         self.nb_simulations_sb.setEnabled(True)
         for chb in self.solver_checkboxes.values() :
@@ -801,6 +880,10 @@ class SettingsFrame(QWidget) :
         self.apply_btn = QPushButton("Apply Font")
         self.apply_btn.clicked.connect(self.apply_font)
         self.app_stgs_layout.addRow(self.apply_btn)
+        
+        self.save_btn = QPushButton("Save and Back to Home page")
+        self.save_btn.clicked.connect(self.save_and_back)
+        self.main_layout.addWidget(self.save_btn)
 
         self.load_app_settings()
 

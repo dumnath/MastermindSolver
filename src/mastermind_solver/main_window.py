@@ -23,39 +23,33 @@ class MainWindow(QMainWindow) :
         self.sidebar = SideBar(self)
         self.main_layout.addWidget(self.sidebar)
 
-        self.stacked_widget = QStackedWidget()
-        self.stacked_widget.addWidget(HomePageFrame(self))
-        self.stacked_widget.addWidget(SimulationFrame(self, self.simulation_settings))
-        self.stacked_widget.addWidget(ComparisonFrame(self, self.simulation_settings))
-        self.stacked_widget.addWidget(PlayFrame(self, self.game_settings))
-        self.stacked_widget.addWidget(HistoryFrame(self))
-        self.stacked_widget.addWidget(SettingsFrame(self, self.game_settings, self.simulation_settings, self.app_settings))
-        self.stacked_widget.addWidget(InformationFrame(self))
-        self.main_layout.addWidget(self.stacked_widget)
-
+        self.current_frame = None
         self.setCentralWidget(self.main_widget)
+        self.show_home()
+
+    def show_frame(self, new_frame) :
+        if self.current_frame is not None :
+            self.main_layout.removeWidget(self.current_frame)
+            self.current_frame.hide()
+            self.current_frame.deleteLater()
+        self.current_frame = new_frame
+        self.main_layout.addWidget(new_frame)
+
 
     def show_home(self) :
-        self.stacked_widget.setCurrentIndex(0)
-        self.setCentralWidget(self.main_widget)
+        self.show_frame(HomePageFrame(self, self.game_settings))
     def show_simulation(self) :
-        self.stacked_widget.setCurrentIndex(1)
-        self.setCentralWidget(self.main_widget)
+        self.show_frame(SimulationFrame(self, self.simulation_settings))
     def show_comparison(self):
-        self.stacked_widget.setCurrentIndex(2)
-        self.setCentralWidget(self.main_widget)
+        self.show_frame(ComparisonFrame(self, self.simulation_settings))
     def show_play(self):
-        self.stacked_widget.setCurrentIndex(3)
-        self.setCentralWidget(self.main_widget)
+        self.show_frame(PlayFrame(self, self.game_settings))
     def show_history(self):
-        self.stacked_widget.setCurrentIndex(4)
-        self.setCentralWidget(self.main_widget)
+        self.show_frame(HistoryFrame(self))
     def show_settings(self):
-        self.stacked_widget.setCurrentIndex(5)
-        self.setCentralWidget(self.main_widget)
+        self.show_frame(SettingsFrame(self, self.game_settings, self.simulation_settings, self.app_settings))
     def show_info(self):
-        self.stacked_widget.setCurrentIndex(6)
-        self.setCentralWidget(self.main_widget)
+        self.show_frame(InformationFrame(self))
 
     def apply_font(self) :
         font = QFont(self.app_settings["font-family"], self.app_settings["font-size"])
