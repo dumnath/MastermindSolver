@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QMainWindow, QApplication, QWidget, QHBoxLayout, QStackedWidget
+from PySide6.QtWidgets import QMainWindow, QApplication, QWidget, QHBoxLayout
 from PySide6.QtGui import QIcon, QFont, QColor
 from PySide6.QtCore import QFile, QTextStream
 from mastermind_solver.sidebar import SideBar

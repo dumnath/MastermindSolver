@@ -1,5 +1,5 @@
 from PySide6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QScrollArea, 
-                               QDialog, QFileDialog, QMessageBox)
+                               QDialog, QFileDialog, QMessageBox, QGridLayout)
 from PySide6.QtGui import Qt
 import pyqtgraph as pg
 import datetime
@@ -311,3 +311,131 @@ class ComparisonResultsWindow(ResultsWindow) :
             QMessageBox.information(
                 self, "Information", "The results have correctly been saved"
             )
+
+
+class GameResultsWindow(QDialog):
+    def __init__(self, parent, secret, guesses, won, used_hints, settings):
+        super().__init__(parent)
+
+        self.parent = parent
+        self.secret = secret
+        self.guesses = guesses
+        self.won = won
+        self.used_hints = used_hints
+        self.settings = settings
+
+        result = "Won" if won else "Lost"
+        self.setWindowTitle(f"Game Results - {result} in {len(guesses)} attempts")
+
+        
+        self.main_layout = QHBoxLayout()
+        self.setLayout(self.main_layout)
+
+        self.stats_layout = QVBoxLayout()
+
+        self.scroll_area = QScrollArea()
+        self.scroll_area.setWidgetResizable(True)
+
+        self.scroll_widget = QWidget()
+        self.scroll_layout = QVBoxLayout(self.scroll_widget)
+
+        self.scroll_area.setWidget(self.scroll_widget)
+        self.stats_layout.addWidget(self.scroll_area)
+
+        self.results_layout = self.display_results()
+        self.scroll_layout.addLayout(self.results_layout)
+
+        self.close_btn = QPushButton("Close")
+        self.close_btn.clicked.connect(self.close)
+        self.stats_layout.addWidget(self.close_btn)
+
+        
+        self.game_graph_layout = QVBoxLayout()
+        self.game_graph_layout.setSpacing(20)
+
+        self.game_graph_title = QLabel("Played Game")
+        self.game_graph_title.setAlignment(Qt.AlignCenter)
+        self.game_graph_layout.addWidget(self.game_graph_title)
+
+        board_row = QHBoxLayout()
+        board_row.addStretch()
+        board_row.addLayout(self.display_game())
+        board_row.addStretch()
+        self.game_graph_layout.addLayout(board_row)
+        
+        secret_layout = QHBoxLayout()
+        secret_layout.addStretch()
+        secret_label = QLabel("Secret combination : ")
+        secret_layout.addWidget(secret_label)
+        for i in range(len(self.secret)) :
+            speg = QLabel()
+            speg.setProperty("role", "peg")
+            speg.setProperty("color", self.secret[i])
+            secret_layout.addWidget(speg)
+        secret_layout.addStretch()
+        self.game_graph_layout.addLayout(secret_layout)
+        self.game_graph_layout.addStretch()
+
+        self.main_layout.addLayout(self.stats_layout, 1)
+        self.main_layout.addLayout(self.game_graph_layout, 2)
+        self.setMinimumSize(800, 500)
+
+    def display_results(self) :
+        layout = QVBoxLayout()
+        title = QLabel("Game Stats")
+        title.setAlignment(Qt.AlignCenter)
+        layout.addWidget(title)
+
+        colors = QLabel(f"Number of colors :  \n{self.settings["nb_colors"]}")
+        colors.setProperty("result", True)
+        layout.addWidget(colors)
+
+        length = QLabel(f"Code length :  \n{self.settings["length"]}")
+        length.setProperty("result", True)
+        layout.addWidget(length)
+
+        repetitions = QLabel(f"Repetitions allowed :  \n{self.settings["repetitions"]}")
+        repetitions.setProperty("result", True)
+        layout.addWidget(repetitions)
+
+        max_attempts = QLabel(f"Maximum number of attempts :  \n{self.settings["max_attempts"]}")
+        max_attempts.setProperty("result", True)
+        layout.addWidget(max_attempts)
+
+        nb_guesses = QLabel(f"Number of guesses :  \n{len(self.guesses)}")
+        nb_guesses.setProperty("result", True)
+        layout.addWidget(nb_guesses)
+
+        used_hints = QLabel(f"Used hints :  \n{self.used_hints}")
+        used_hints.setProperty("result", True)
+        layout.addWidget(used_hints)
+
+        return layout
+
+    def display_game(self) :
+        board_layout = QGridLayout()
+        board_layout.setContentsMargins(20, 0, 20, 0)
+        #=====Attempts Labels=====#
+        for i in range(self.settings["max_attempts"]) :
+            guess = self.guesses[i] if i<len(self.guesses) else None
+            if guess :
+                feedback_list = ["black"] * guess["well_placed"] + ["white"] * guess["wrong_placed"]
+            else :
+                feedback_list = []
+            for j in range(self.settings["length"]) :
+                label = QLabel()
+                label.setProperty("role", "peg")
+                if guess :
+                    label.setProperty("color", guess["colors"][j])
+                board_layout.addWidget(label, i, j)
+                board_layout.setColumnMinimumWidth(j, 70)
+                
+                feedback = QLabel()
+                feedback.setProperty("role", "feedback")
+                if j < len(feedback_list) :
+                    feedback.setProperty("color", feedback_list[j])
+                board_layout.addWidget(feedback, i, j+self.settings["length"])
+                board_layout.setColumnMinimumWidth(j+self.settings["length"], 10)
+        board_layout.setHorizontalSpacing(5)
+        board_layout.setVerticalSpacing(5)
+        return board_layout

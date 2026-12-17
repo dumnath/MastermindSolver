@@ -4,6 +4,7 @@ import os
 import tomlkit as tlk
 
 dir_path = Path.home() / '.mastermind'
+history_path = dir_path / 'history'
 config_path =dir_path / 'config.toml'
 
 
@@ -21,6 +22,9 @@ def check_config() :
         dir_path.mkdir()
         with open(config_path, mode = 'w', encoding ="utf-8") as file :
             tlk.dump(default_config, file)
-    if not config_path.exists() :
+        history_path.mkdir()
+    elif not config_path.exists() :
         with open(config_path, mode = 'w', encoding='utf-8') as file :
             tlk.dump(default_config, file)
+    elif not history_path.exists() :
+        history_path.mkdir()

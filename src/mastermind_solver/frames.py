@@ -4,7 +4,7 @@ from PySide6.QtWidgets import (QColorDialog, QFrame, QWidget, QHBoxLayout, QVBox
                                QMessageBox, QGraphicsOpacityEffect, QSlider, QTabWidget, QToolButton)
 from PySide6.QtGui import Qt, QIcon, QFontDatabase, QFont
 from PySide6.QtCore import QThread, QSize
-from .dialogs import SimulationResultsWindow, ComparisonResultsWindow
+from .dialogs import SimulationResultsWindow, ComparisonResultsWindow, GameResultsWindow
 from .worker import Simulator, MastermindGame
 from .solvers.excluding_random_solver import launch_excluding_random_solver, EXCLUDING_RANDOM_SOLVER_DESCRIPTION
 from .solvers.random_solver import launch_random_solver, RANDOM_SOLVER_DESCRIPTION
@@ -15,6 +15,7 @@ from .solvers.knuth_algorithm import launch_knuth_algorithm_solver, KNUTH_ALGORI
 from .solvers.entropy_solver import launch_entropy_solver, ENTROPY_SOLVER_DESCRIPTION
 from .solvers.functions import color_list
 from .config import find_path
+from .history import save_entry, load_history, delete_entry, HistoryEntry
 import json
 
 DIFFICULTIES = {
@@ -155,7 +156,6 @@ class HomePageFrame(QWidget) :
         separator.setFrameShape(QFrame.VLine)
         return separator
         
-
 class SimulationFrame(QWidget) :
     def __init__(self, parent, settings) :
         super().__init__(parent)
@@ -307,6 +307,9 @@ class SimulationFrame(QWidget) :
                    "variance" : self.variance_chb.isChecked(),
                    "graph" : self.modele_distribution_chb.isChecked()}
 
+        save_entry("simulation", {"solver": solver_name, "results": results,
+                                  "nb": self.nb_simulations, "display": display,
+                                  "settings": dict(self.settings)})
         self.results_display = SimulationResultsWindow(self.parent, display, results, self.nb_simulations, solver_name, self.settings)
         self.results_display.exec()
         self.parent.sidebar.enabled(True)
@@ -522,6 +525,8 @@ class ComparisonFrame(QWidget) :
                    "variance" : self.variance_chb.isChecked(),
                    "graph" : self.modele_distribution_chb.isChecked()
         }
+        save_entry("comparison", {"results": self.results, "nb": self.nb_simulations,
+                          "display": display, "settings": dict(self.settings)})
         self.results_display = ComparisonResultsWindow(self.parent, display, self.results, self.nb_simulations, self.settings)
         self.results_display.exec()
         self.parent.sidebar.enabled(True)
@@ -549,6 +554,8 @@ class PlayFrame(QWidget) :
         super().__init__(parent)
         self.parent = parent
         self.settings = settings
+        self.guesses = []
+        self.used_hints = 0
 
         self.main_layout = QVBoxLayout()
         self.setLayout(self.main_layout)
@@ -662,6 +669,11 @@ class PlayFrame(QWidget) :
             return
         well_and_wrong_placed, won = results
         well_placed, wrong_placed = well_and_wrong_placed
+        self.guesses.append({"colors": list(self.game.current_guess),
+                             "well_placed": well_placed,
+                             "wrong_placed": wrong_placed,
+                             })
+
         self.display_feedback(well_placed, wrong_placed)
         if won :
             self.end_game(True)
@@ -687,10 +699,12 @@ class PlayFrame(QWidget) :
             label.update()
 
     def end_game(self, won) :
+        save_entry("game", {"secret": self.game.secret_combination,
+                    "guesses": self.guesses, "won": won, "used_hints" : self.used_hints, "settings" : self.settings})
         if won:
             QMessageBox.information(
                 self,
-                "Game Over",
+                "Congrats",
                 "You won!"
             )
         else:
@@ -709,7 +723,8 @@ class PlayFrame(QWidget) :
         self.hint_btn.setEnabled(False)
 
     def new_button_clicked(self) :
-
+        self.guesses = []
+        self.used_hints = 0
         self.game = MastermindGame(self.settings)
         self.current_row = 0
 
@@ -737,6 +752,7 @@ class PlayFrame(QWidget) :
     def hint_button_clicked(self) :
         best_guess, hints_left = self.game.hint()
         self.game.current_guess = []
+        self.used_hints += 1
 
         for i in range(len(best_guess)) :
             label = self.pegs[(self.current_row, i)]
@@ -1140,15 +1156,66 @@ class InformationFrame(QWidget) :
 
         return title, label
 
-
-
 class HistoryFrame(QWidget) :
     def __init__(self, parent) :
         super().__init__(parent)
         self.parent = parent
 
         self.main_layout = QVBoxLayout(self)
-        self.wip = QLabel("WORK IN PROGRESS")
-        self.wip.setProperty("title", True)
-        self.wip.setAlignment(Qt.AlignCenter)
-        self.main_layout.addWidget(self.wip)
+
+        self.title = QLabel("History")
+        self.title.setProperty("title", True)
+        self.title.setAlignment(Qt.AlignCenter)
+        self.main_layout.addWidget(self.title)
+
+        self.scroll_area = QScrollArea()
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area_widget = QWidget()
+        self.scroll_area.setWidget(self.scroll_area_widget)
+
+        self.scroll_area_layout = QVBoxLayout(self.scroll_area_widget)
+        self.main_layout.addWidget(self.scroll_area)
+        self.entries = load_history()
+        if len(self.entries) == 0:
+            label = QLabel("The history is empty. \nLaunch a simulation or play a game to create history entries.")
+            label.setProperty("sub-title", True)
+            label.setAlignment(Qt.AlignCenter)
+            self.scroll_area_layout.addWidget(label)
+        else:
+            for e in self.entries:
+                entry_gb = HistoryEntry(self, e)
+                entry_gb.open_requested.connect(self.open_entry)
+                entry_gb.delete_requested.connect(self.delete_entry)
+                self.scroll_area_layout.addWidget(entry_gb)
+
+    def open_entry(self, entry):
+        if entry['kind'] == "simulation" :
+            self.results_display = SimulationResultsWindow(self.parent, entry["display"], entry["results"], entry["nb"], entry["solver"], entry["settings"])
+            self.results_display.exec()
+        elif entry['kind'] == "comparison":
+            self.comparison_display = ComparisonResultsWindow(self.parent, entry["display"], entry["results"], entry["nb"], entry["settings"])
+            self.comparison_display.exec()
+        elif entry['kind'] == "game":
+            self.game_display = GameResultsWindow(self.parent, entry["secret"], entry["guesses"], entry["won"], entry["used_hints"], entry["settings"])
+            self.game_display.exec()
+        else :
+            QMessageBox.critical(self, "Error", "Unkown type of history entry")
+
+    def delete_entry(self, entry):   
+        reply = QMessageBox.question(
+            self,
+            "Delete entry",
+        "Are you sure you want to delete this entry",
+        QMessageBox.Yes | QMessageBox.No
+        )
+
+        if reply != QMessageBox.Yes:
+            return
+
+        try :
+            delete_entry(entry)
+        except OSError as error:
+            QMessageBox.warning(self, "Error", f"Unable to delete the entry:\n{error}")
+            return
+
+        self.parent.show_history()

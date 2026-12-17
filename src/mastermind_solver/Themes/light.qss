@@ -321,3 +321,29 @@ QLabel[text_description="true"] {
     margin-bottom: 10px;
     padding: 10px;
 }
+
+QToolButton[history="true"] {
+    background-color: transparent;
+    color: #777777;
+    border: none;
+    border-radius: 6px;
+    padding: 5px;
+    min-width: 28px;
+    max-width: 28px;
+    min-height: 28px;
+    max-height: 28px;
+}
+
+QToolButton[history="true"]:hover {
+    background-color: #e5e9ec;
+    color: #1e1e1e;
+}
+
+QToolButton[history="true"]:pressed,
+QToolButton[history="true"]:checked {
+    background-color: #dddddd;
+}
+
+QToolButton[history="true"]::menu-indicator {
+    image: none;
+}

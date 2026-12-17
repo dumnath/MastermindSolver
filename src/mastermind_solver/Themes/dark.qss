@@ -18,6 +18,7 @@ QLabel[title="true"] {
     font-weight: bold;
     color: PRIMARY;
 }
+
 QLabel[sub-title="true"] {
     font-size: 16px;
     font-weight: bold;
@@ -313,4 +314,30 @@ QLabel[text_description="true"] {
     border-radius: 8px;
     margin-bottom: 10px;
     padding: 10px;
+}
+
+QToolButton[history="true"] {
+    background-color: transparent;
+    color: #b4b4b4;
+    border: none;
+    border-radius: 6px;
+    padding: 5px;
+    min-width: 28px;
+    max-width: 28px;
+    min-height: 28px;
+    max-height: 28px;
+}
+
+QToolButton[history="true"]:hover {
+    background-color: #3a3a3a;
+    color: #f4f7f9;
+}
+
+QToolButton[history="true"]:pressed,
+QToolButton[history="true"]:checked {
+    background-color: #444;
+}
+
+QToolButton[history="true"]::menu-indicator {
+    image: none;
 }

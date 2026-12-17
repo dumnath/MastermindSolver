@@ -5,7 +5,7 @@ import time
 
 ENTROPY_SOLVER_DESCRIPTION = """The Entropy Solver is a more complex algorithm that uses an entropy-based strategy to find the secret code.
 It starts with an initial guess, and then uses the feedback from that guess to eliminate all impossible combinations from the set of possible combinations. To find the next guess, it evaluates all possible guesses and selects the one that maximizes the expected information gain, based on the feedback it could receive.
-This approach is currently the most efficient algorithm, in terms of the number of tries needed to solve"""
+This approach is currently the most efficient algorithm, in terms of the number of tries needed to solve."""
 
 color_list = ['red', 'blue', 'green', 'yellow', 'black', 'orange', 'brown', 'purple']
 EQUIVALENCES = {"red" : 1, "blue" : 2, "green" : 3, "yellow" : 4, "black" : 5, "orange" : 6, "brown" : 7, "purple" : 8}
@@ -36,7 +36,7 @@ def launch_game(comb_length, nb_colors, repetitions, rng) :
     solution = create_combination(comb_length, nb_colors, repetitions, rng)
     S_complet = create_S(comb_length, nb_colors, repetitions)
     S_possible = S_complet
-    guess =  tuple((i // 2) + 1 for i in range(comb_length))
+    guess =  tuple((i % nb_colors) + 1 for i in range(comb_length))
     response = check_answer_adv_algo(solution, guess)
     tries +=1
     if response == (comb_length,0) :

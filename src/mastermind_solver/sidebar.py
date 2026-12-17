@@ -1,9 +1,6 @@
-from PySide6.QtWidgets import (QColorDialog, QFrame, QWidget, QHBoxLayout, QVBoxLayout, 
-                               QLabel, QPushButton, QGroupBox, QComboBox, QSpinBox, 
-                               QCheckBox, QFormLayout, QProgressBar, QScrollArea, QGridLayout, 
-                               QMessageBox, QGraphicsOpacityEffect, QSlider, QTabWidget, QToolButton)
-from PySide6.QtGui import Qt, QIcon, QFontDatabase, QFont
-from PySide6.QtCore import QThread, QSize
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QPushButton
+from PySide6.QtGui import Qt, QIcon
+from PySide6.QtCore import QSize
 
 class SideBar(QWidget):
     def __init__(self, parent):
