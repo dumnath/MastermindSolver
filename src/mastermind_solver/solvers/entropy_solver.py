@@ -1,6 +1,6 @@
 import random as rd
 from math import log2
-from .functions import create_combination, create_S, check_answer_adv_algo
+from .functions import create_combination, create_S, check_answer_adv_algo, sort
 import time
 
 ENTROPY_SOLVER_DESCRIPTION = """The Entropy Solver is a more complex algorithm that uses an entropy-based strategy to find the secret code.
@@ -25,7 +25,7 @@ def entropy(S, guess) :
         h -= p * log2(p)
     return h
 
-def best_guess(S_complet, S_possible) :
+def best_entropy_guess(S_complet, S_possible) :
     if len(S_possible) <= 2 :
         return S_possible[0]
     ensemble = set(S_possible)
@@ -43,8 +43,8 @@ def launch_game(comb_length, nb_colors, repetitions, rng) :
         return tries
     else :
         while True :
-            S_possible = [code for code in S_possible if check_answer_adv_algo(code, guess) == response]
-            guess = best_guess(S_complet, S_possible)
+            S_possible = sort(S_possible, guess, response)
+            guess = best_entropy_guess(S_complet, S_possible)
             response = check_answer_adv_algo(solution, guess)
             tries +=1
             if response == (comb_length,0):

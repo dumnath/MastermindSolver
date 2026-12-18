@@ -821,7 +821,7 @@ class SettingsFrame(QWidget) :
         self.hint_number_sb = QSpinBox(maximum=5, minimum=0)
         self.game_stgs_layout.addRow("Number of hints : ", self.hint_number_sb)
         #==Hint advice==#
-        self.hint_advice = QLabel("* To provide a hint, the programme uses Knuth’s algorithm. " \
+        self.hint_advice = QLabel("* To provide a hint, the programme uses an algorithm based on entropy. " \
         "As this algorithm requires a great deal of computing power, " \
         "it is strongly recommended that you do not use hints to find combinations with more than 4 elements.")
         self.hint_advice.setProperty("role", "description")

@@ -1,5 +1,5 @@
 import random as rd
-from .functions import create_combination, create_S, check_answer_adv_algo
+from .functions import create_combination, create_S, check_answer_adv_algo, sort
 import time
 
 KNUTH_ALGORITHM_SOLVER_DESCRIPTION = """The Knuth Algorithm Solver is a more complex algorithm that uses a minimax strategy to find the secret code.
@@ -7,16 +7,7 @@ It starts with an initial guess, and then uses the feedback from that guess to e
 This approach is currently one of the most efficient algorithms, in terms of the number of tries needed to solve the Mastermind game (5 max), but it is also the slowest of all, due to the complexity of the calculations involved in determining the next guess."""
 
 color_list = ['red', 'blue', 'green', 'yellow', 'black', 'orange', 'brown', 'purple']
-EQUIVALENCES = {"red" : 1, "blue" : 2, "green" : 3, "yellow" : 4, "black" : 5, "orange" : 6, "brown" : 7, "purple" : 8}
-REVERSE_EQUIVALENCES = {1 : "red", 2 : "blue", 3 : "green", 4 : "yellow", 5 : "black", 6 : "orange", 7 : "brown", 8 : "purple"}
 
-def sort(S, guess, response):
-    new_S = []
-
-    for code in S :
-        if check_answer_adv_algo(code, guess) == response :
-            new_S.append(code)
-    return new_S
 
 def minimax(S_complet, S_possible):
     if len(S_possible) == 0 :

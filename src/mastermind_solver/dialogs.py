@@ -345,10 +345,14 @@ class GameResultsWindow(QDialog):
         self.results_layout = self.display_results()
         self.scroll_layout.addLayout(self.results_layout)
 
+        self.btn_layout = QHBoxLayout()
         self.close_btn = QPushButton("Close")
         self.close_btn.clicked.connect(self.close)
-        self.stats_layout.addWidget(self.close_btn)
-
+        self.btn_layout.addWidget(self.close_btn)
+        self.analyze_btn = QPushButton("Analyze Game")
+        self.analyze_btn.clicked.connect(self.analyze)
+        self.btn_layout.addWidget(self.analyze_btn)
+        self.stats_layout.addLayout(self.btn_layout)
         
         self.game_graph_layout = QVBoxLayout()
         self.game_graph_layout.setSpacing(20)
@@ -439,3 +443,6 @@ class GameResultsWindow(QDialog):
         board_layout.setHorizontalSpacing(5)
         board_layout.setVerticalSpacing(5)
         return board_layout
+
+    def analyze(self):
+        QMessageBox.warning(self, "WIP", "Work in progress")

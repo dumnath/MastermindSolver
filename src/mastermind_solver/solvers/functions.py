@@ -2,7 +2,16 @@ import random as rd
 from itertools import product
 color_list = ['red', 'blue', 'green', 'yellow', 'black', 'orange', 'brown', 'purple']
 color_shortcuts = {'r': 'red', 'b': 'blue', 'g': 'green', 'y': 'yellow', 'bk': 'black', 'w': 'white', 'b' : 'brown', 'p' : 'purple'}
+EQUIVALENCES = {"red" : 1, "blue" : 2, "green" : 3, "yellow" : 4, "black" : 5, "orange" : 6, "brown" : 7, "purple" : 8}
+REVERSE_EQUIVALENCES = {1 : "red", 2 : "blue", 3 : "green", 4 : "yellow", 5 : "black", 6 : "orange", 7 : "brown", 8 : "purple"}
 
+def sort(S, guess, response):
+    new_S = []
+
+    for code in S :
+        if check_answer_adv_algo(code, guess) == response :
+            new_S.append(code)
+    return new_S
 
 def create_random_combination(comb_size, nb_colors, repetitions=True, rng=None) :
     if rng == None :

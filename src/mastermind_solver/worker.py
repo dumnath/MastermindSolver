@@ -1,6 +1,6 @@
 from PySide6.QtCore import QObject, Signal
-from mastermind_solver.solvers.functions import create_random_combination, check_given_answer
-from mastermind_solver.solvers.knuth_algorithm import create_S, sort, minimax, EQUIVALENCES, REVERSE_EQUIVALENCES
+from mastermind_solver.solvers.functions import create_random_combination, check_given_answer, sort, create_S, EQUIVALENCES, REVERSE_EQUIVALENCES
+from mastermind_solver.solvers.entropy_solver import best_entropy_guess
 
 class Simulator(QObject):
     progress = Signal(str, int)
@@ -56,7 +56,7 @@ class MastermindGame(QObject) :
         self.hints_left -= 1
         S_complete = create_S(self.code_length, self.nb_colors, self.repetitions)
         if len(self.previous_guesses) == 0 :
-            best_guess = [REVERSE_EQUIVALENCES[number] for number in tuple((i // 2) + 1 for i in range(self.code_length))]
+            best_guess = [REVERSE_EQUIVALENCES[number] for number in tuple((i % self.nb_colors) + 1 for i in range(self.code_length))]
             return best_guess, self.hints_left
         if self.repetitions :
             S_possible = S_complete
@@ -65,7 +65,7 @@ class MastermindGame(QObject) :
         for guess, results in self.previous_guesses :
             guess_tuple = tuple(EQUIVALENCES[color] for color in guess)
             S_possible = sort(S_possible, guess_tuple, results)
-        best_guess_tuple = minimax(S_complete, S_possible)
+        best_guess_tuple = best_entropy_guess(S_complete, S_possible)
         if not best_guess_tuple :
             raise ValueError("Problem while calculating the hint : S_possible is empty")
         best_guess = [REVERSE_EQUIVALENCES[number] for number in best_guess_tuple]

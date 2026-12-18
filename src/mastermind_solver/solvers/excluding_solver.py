@@ -1,5 +1,5 @@
 import random as rd
-from .functions import create_combination, create_S, check_answer_adv_algo
+from .functions import create_combination, create_S, check_answer_adv_algo, sort
 import time
 
 EXCLUDING_SOLVER_DESCRIPTION = """The Excluding Solver is a quite simple algorithm to find the secret code. It starts with an initial guess, and then uses the feedback from that guess to eliminate all impossible combinations from the set of possible combinations. The next guess is then randomly selected from the remaining possibilities.
@@ -20,7 +20,7 @@ def launch_game(comb_length, nb_colors, repetitions, rng) :
         return tries
     else :
         while True :
-            S_possible = [code for code in S_possible if check_answer_adv_algo(code, guess) == response]
+            S_possible = sort(S_possible, guess, response)
             guess = S_possible[0]
             response = check_answer_adv_algo(solution, guess)
             tries +=1
