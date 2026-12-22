@@ -46,6 +46,6 @@
 
     "hints" : {
         "title" : "Hints",
-        "text" : "The player can enable the possiblity to ask for hints during the game. Those hints are provided by the computer using Knuth's algorithm, which explains why it is not recommended to use this option if there are more than six colors and four pegs to guess. He can also choose to limit the number of hints available during the game."
+        "text" : "The player can enable the possiblity to ask for hints during the game. Those hints are provided by the computer using the Entropy algorithm, which explains why it is not recommended to use this option if there are more than six colors and four pegs to guess. He can also choose to limit the number of hints available during the game."
     }
 }

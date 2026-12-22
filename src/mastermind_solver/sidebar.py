@@ -41,7 +41,6 @@ class SideBar(QWidget):
         button = QPushButton(name)
         button.setIcon(QIcon(f":/Icons/{icon_path}"))
         button.setIconSize(QSize(24, 24))
-        button.setCheckable(True)
         button.clicked.connect(lambda: self.on_button_clicked(name))
         self.main_layout.addWidget(button)
         self.buttons[name] = button

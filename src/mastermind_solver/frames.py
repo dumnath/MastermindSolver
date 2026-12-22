@@ -5,7 +5,7 @@ from PySide6.QtWidgets import (QColorDialog, QFrame, QWidget, QHBoxLayout, QVBox
 from PySide6.QtGui import Qt, QIcon, QFontDatabase, QFont
 from PySide6.QtCore import QThread, QSize
 from .dialogs import SimulationResultsWindow, ComparisonResultsWindow, GameResultsWindow
-from .worker import Simulator, MastermindGame
+from .worker import Simulator, MastermindGame, start_worker, HintWorker
 from .solvers.excluding_random_solver import launch_excluding_random_solver, EXCLUDING_RANDOM_SOLVER_DESCRIPTION
 from .solvers.random_solver import launch_random_solver, RANDOM_SOLVER_DESCRIPTION
 from .solvers.six_colors_solver import launch_six_colors_solver, SIX_COLORS_SOLVER_DESCRIPTION
@@ -276,25 +276,22 @@ class SimulationFrame(QWidget) :
         self.std_dev_chb.setEnabled(False)
         self.variance_chb.setEnabled(False)
         self.modele_distribution_chb.setEnabled(False)
+
         self.nb_simulations = self.nb_simulations_sb.value()
         solver_name = self.modele_choice_cb.currentText()
-        solver = SOLVER[solver_name]
-        self.thread = QThread()
-        self.worker = Simulator(solver_name, solver, self.nb_simulations, self.settings)
-        self.worker.moveToThread(self.thread)
-
-        self.thread.started.connect(self.worker.run)
+        self.worker = Simulator([(solver_name, SOLVER[solver_name])], self.nb_simulations, self.settings)
+        self.thread = start_worker(self, self.worker)
+        
         self.worker.progress.connect(self.update_percentage)
+        self.worker.failed.connect(self.failed_simulator)
         self.worker.finished.connect(self.display_results)
-
-        self.worker.finished.connect(self.thread.quit)
-        self.worker.finished.connect(self.worker.deleteLater)
-        self.thread.finished.connect(self.thread.deleteLater)
 
         self.thread.start()
 
-    def display_results(self, solver_name, results) :
+    def failed_simulator(self, error):
+        QMessageBox.critical(self, "Error", f"Error while simulating : {error}")
 
+    def display_results(self, simulator_results) :
         display = {"total_time" : self.show_total_time_chb.isChecked(),
                    "average_time" : self.show_average_time_chb.isChecked(),
                    "average_guesses" : self.show_average_guesses_chb.isChecked(),
@@ -306,6 +303,8 @@ class SimulationFrame(QWidget) :
                    "std_dev" : self.std_dev_chb.isChecked(),
                    "variance" : self.variance_chb.isChecked(),
                    "graph" : self.modele_distribution_chb.isChecked()}
+        solver_name = next(iter(simulator_results))
+        results = simulator_results[solver_name]
 
         save_entry("simulation", {"solver": solver_name, "results": results,
                                   "nb": self.nb_simulations, "display": display,
@@ -468,9 +467,6 @@ class ComparisonFrame(QWidget) :
         self.nb_simulations = self.nb_simulations_sb.value()
 
         selected_solver = [(name, SOLVER[name]) for name, checkbox in self.solver_checkboxes.items() if checkbox.isChecked()]
-        self.threads = []
-        self.workers = []
-        self.results = {}
         self.progress_bars = {}
 
         self.probar_scroll_area = QScrollArea()
@@ -479,40 +475,27 @@ class ComparisonFrame(QWidget) :
         self.probar_scroll_layout = QFormLayout(self.probar_scroll_widget)
         self.probar_scroll_area.setWidget(self.probar_scroll_widget)
         self.main_layout.addWidget(self.probar_scroll_area)
+        
+        self.worker = Simulator(selected_solver, self.nb_simulations, self.settings)
+        self.sim_thread = start_worker(self, self.worker)
+        self.worker.progress.connect(self.update_percentage)
+        self.worker.failed.connect(self.failed_simulator)
+        self.worker.finished.connect(self.all_simulations_finished)
+        self.sim_thread.start()
         for solver_name, solver in selected_solver :
-            thread = QThread()
-            worker = Simulator(solver_name, solver, self.nb_simulations, self.settings)
-            worker.moveToThread(thread)
-
-            thread.started.connect(worker.run)
-            worker.progress.connect(self.update_percentage)
-            worker.finished.connect(self.simulation_finished)
-
             progress_bar = QProgressBar()
             progress_bar.setRange(0, 100)
-
             
             self.progress_bars[solver_name] = progress_bar
             self.probar_scroll_layout.addRow(solver_name, progress_bar)
 
-            worker.finished.connect(thread.quit)
-            worker.finished.connect(worker.deleteLater)
-            thread.finished.connect(thread.deleteLater)
-
-            self.threads.append(thread)
-            self.workers.append(worker)
-
-            thread.start()
-
     def update_percentage(self, solver_name, percentage):
         self.progress_bars[solver_name].setValue(percentage)
 
-    def simulation_finished(self, solver_name, results):
-        self.results[solver_name] = results
-        if len(self.results) == len(self.threads) :
-            self.all_simulations_finished()
+    def failed_simulator(self, error):
+        QMessageBox.critical(self, "Error", f"Error while simulating : {error}")
 
-    def all_simulations_finished(self):
+    def all_simulations_finished(self, results):
         display = {"total_time" : self.total_time_chb.isChecked(),
                    "average_time" : self.average_time_chb.isChecked(),
                    "average_guesses" : self.average_guesses_chb.isChecked(),
@@ -525,9 +508,9 @@ class ComparisonFrame(QWidget) :
                    "variance" : self.variance_chb.isChecked(),
                    "graph" : self.modele_distribution_chb.isChecked()
         }
-        save_entry("comparison", {"results": self.results, "nb": self.nb_simulations,
+        save_entry("comparison", {"results": results, "nb": self.nb_simulations,
                           "display": display, "settings": dict(self.settings)})
-        self.results_display = ComparisonResultsWindow(self.parent, display, self.results, self.nb_simulations, self.settings)
+        self.results_display = ComparisonResultsWindow(self.parent, display, results, self.nb_simulations, self.settings)
         self.results_display.exec()
         self.parent.sidebar.enabled(True)
         #=====Enable Comparison=====#
@@ -730,6 +713,7 @@ class PlayFrame(QWidget) :
 
         for peg in self.pegs.values() :
             peg.setProperty("color", "")
+            peg.setGraphicsEffect(None)
             peg.style().unpolish(peg)
             peg.style().polish(peg)
             peg.update()
@@ -749,8 +733,16 @@ class PlayFrame(QWidget) :
         self.hint_btn.setText(f"Hint ({self.settings["max_hints"]})")
         self.hint_btn.setEnabled(True)
 
-    def hint_button_clicked(self) :
-        best_guess, hints_left = self.game.hint()
+    def hint_button_clicked(self) :  
+        self.set_waiting(True)
+        self.hint_worker = HintWorker(self.game)
+        self.hint_thread = start_worker(self, self.hint_worker)
+        self.hint_worker.finished.connect(self.show_hint)
+        self.hint_worker.failed.connect(self.hint_failed)
+        self.hint_thread.start()
+
+    def show_hint(self, best_guess, hints_left):
+        self.set_waiting(False)
         self.game.current_guess = []
         self.used_hints += 1
 
@@ -764,11 +756,21 @@ class PlayFrame(QWidget) :
             opacity_effect = QGraphicsOpacityEffect(label) 
             opacity_effect.setOpacity(0.5) 
             label.setGraphicsEffect(opacity_effect)
-        if hints_left == 0:
+        if hints_left <= 0:
             self.hint_btn.setText("Hint")
             self.hint_btn.setEnabled(False)
         else :
             self.hint_btn.setText(f"Hint ({hints_left})")
+
+    def hint_failed(self):
+        QMessageBox.critical(self, "Error", "Could not provide any hint")
+
+    def set_waiting(self, waiting):
+        self.parent.sidebar.enabled(not waiting)
+        for button in [self.check_btn, self.cancel_btn, self.new_btn,
+                   self.hint_btn, *self.color_btns]:
+            button.setEnabled(not waiting)
+
 
 class SettingsFrame(QWidget) :
     def __init__(self, parent, game_settings, simulation_settings, app_settings) :
@@ -818,7 +820,7 @@ class SettingsFrame(QWidget) :
         self.hints_chb = QCheckBox()
         self.game_stgs_layout.addRow("Enable Hints* : ", self.hints_chb)
         #==Hints number==#
-        self.hint_number_sb = QSpinBox(maximum=5, minimum=0)
+        self.hint_number_sb = QSpinBox(maximum=5, minimum=1)
         self.game_stgs_layout.addRow("Number of hints : ", self.hint_number_sb)
         #==Hint advice==#
         self.hint_advice = QLabel("* To provide a hint, the programme uses an algorithm based on entropy. " \
@@ -903,8 +905,8 @@ class SettingsFrame(QWidget) :
 
         self.load_app_settings()
 
-    def load_game_settings(self) :
-        difficulty = self.game_settings["difficulty"]
+    def load_game_settings(self, difficulty=None) :
+        difficulty = difficulty or self.game_settings["difficulty"]
         self.difficulty_cb.setCurrentText(difficulty)
         if difficulty != "custom" :
             difficulty_settings = DIFFICULTIES[difficulty]
@@ -946,8 +948,8 @@ class SettingsFrame(QWidget) :
         self.validate_combination()
 
     def difficulty_changed(self) :
-        self.game_settings["difficulty"] = self.difficulty_cb.currentText()
-        self.load_game_settings()
+        difficulty = self.difficulty_cb.currentText()
+        self.load_game_settings(difficulty)
 
     def save_game_settings(self):
         self.game_settings["difficulty"] = self.difficulty_cb.currentText()
