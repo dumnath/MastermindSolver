@@ -2,24 +2,12 @@ from PySide6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushB
                                QScrollArea, QDialog, QFileDialog, QMessageBox, QGridLayout, 
                                QGroupBox, QFormLayout, QProgressBar)
 from PySide6.QtGui import Qt
-from PySide6.QtCore import QThread
-from mastermind_solver.worker import GameAnalyzer
+from workers import GameAnalyzer, start_worker
 import pyqtgraph as pg
-import datetime
-import json
-import csv
-from mastermind_solver.statistics import median, quartiles, interquartile_range, variance, standard_deviation
-
-SOLVER_COLORS = {"Random Solver" : "blue",
-                 "Excluding Random Solver" : "yellow",
-                 "Six Colors Solver" : "red",
-                 "Excluding Six Colors Solver" : "green",
-                 "Excluding Solver" : "cyan",
-                 "Knuth Algorithm Solver" : "orange",
-                 "Entropy Solver" : "purple"
-}
-
-
+from .core.stats import median, quartiles, interquartile_range, variance, standard_deviation
+from .core import export
+from .core.analysis import guess_quality
+from .solvers import SOLVERS
 
 class ResultsWindow(QDialog) :
     def __init__(self, parent, display, results, nb_simulations, settings) :
@@ -30,7 +18,7 @@ class ResultsWindow(QDialog) :
         self.results = results
         self.nb_simulations = nb_simulations
         self.settings = settings
-        self.decimal = self.settings["decimal"]
+        self.decimal = self.parent.simulation_settings["decimal"]
         
         self.main_layout = QHBoxLayout()
         self.setLayout(self.main_layout)
@@ -111,8 +99,8 @@ class ResultsWindow(QDialog) :
             x=x,
             height=y,
             width=0.6,
-            brush=pg.mkBrush(color=SOLVER_COLORS[solver_name]),
-            pen=pg.mkPen(color=SOLVER_COLORS[solver_name])
+            brush=pg.mkBrush(color=SOLVERS[solver_name].color),
+            pen=pg.mkPen(color=SOLVERS[solver_name].color)
         )
         self.graph.addItem(bars)
         self.graphlegend.addItem(bars, solver_name)
@@ -121,37 +109,25 @@ class ResultsWindow(QDialog) :
         if number == int(number):
             return str(int(number))
         return f"{number:.{decimal}f}"
+    
+    def save(self) :
+        save_format = self.parent.simulation_settings["save_format"]
+        if save_format == ".json" :
+            self.export_json()
+        elif save_format == ".csv" :
+            self.export_csv()
 
-    def get_general_infos(self) :
-        return {"Date" : datetime.date.today().strftime("%d-%m-%Y"),
-                "Number of games" : self.nb_simulations,
-                "Code length" : self.settings["length"],
-                "Number of colors" : self.settings["nb_colors"],
-                "Repetitions" : self.settings["repetitions"],
-                "Seed used" : self.settings["seed"] if self.settings["seed_bool"] else "None" }
-
-    def get_solver_data(self, solver_name, result) :
-        delta_time, average_delta_time, average_tries, min_tries, max_tries, tries_list = result
-        return {"Name" : solver_name,
-                "Total time" : delta_time,
-                "Average time" : average_delta_time,
-                "Average guesses" : average_tries,
-                "Min guesses" : min_tries, 
-                "Max guesses" : max_tries,
-                "Median" : median(tries_list),
-                "Quartiles" : quartiles(tries_list),
-                "Interquartile range" : interquartile_range(tries_list),
-                "Standard deviation" : standard_deviation(tries_list),
-                "Variance" : variance(tries_list)}
-
-    def save_file_json(self, data) :
-        file_path, _ = QFileDialog.getSaveFileName(self, "Save Results", filter="JSON Files (*.json)")
-        if file_path :
-            with open(file_path, "w", encoding="utf-8") as file:
-                json.dump(data, file, indent=4, ensure_ascii=False)
-
+    def write_file(self, writer, path, data):
+        try:
+            writer(path, data)
+        except OSError as error:
+            QMessageBox.warning(self, "Error", f"Unable to save the file:\n{error}")
+        else:
             QMessageBox.information(self, "Information", "The results have correctly been saved")
 
+    def ask_save_path(self, file_filter):
+        path, _ = QFileDialog.getSaveFileName(self, "Save Results", filter=file_filter)
+        return path
 
 class SimulationResultsWindow(ResultsWindow) :
     def __init__(self, parent, display, results, nb_simulations, solver_name, settings):
@@ -197,37 +173,17 @@ class SimulationResultsWindow(ResultsWindow) :
             self.main_layout.addLayout(self.stats_layout, 1)
             self.stats_layout.addLayout(self.btn_layout)
 
-    def save(self) :
-        if self.settings["save_format"] == ".json" :
-            self.export_json()
-        elif self.settings["save_format"] == ".csv" :
-            self.export_csv()
-
     def export_json(self) :
-        general_infos = self.get_general_infos()
-        solver = self.get_solver_data(self.solver_name, self.results)
+        path = self.ask_save_path("JSON Files (*.json)")
+        if path :
+            data = export.simulation_json(self.settings, self.nb_simulations, self.solver_name, self.results)
+            self.write_file(export.write_json, path, data)
         
-        data = {"Simulation" : 
-                    {"General Infos" : general_infos,
-                     "Solvers" : solver
-                 }
-                }
-        self.save_file_json(data)
-
     def export_csv(self) :
-        data = {
-            **self.get_general_infos(),
-            **self.get_solver_data(self.solver_name, self.results)
-        }
-
-        file_path, _ = QFileDialog.getSaveFileName(self, "Save Results", filter="CSV Files (*.csv)")
-        if file_path :
-            with open(file_path, "w", newline = "", encoding="utf-8") as file:
-                writer = csv.DictWriter(file, fieldnames=data.keys())
-                writer.writeheader()
-                writer.writerow(data)
-
-            QMessageBox.information(self, "Information", "The results have correctly been saved")
+        path = self.ask_save_path("CSV Files (*.csv)")
+        if path :
+            rows = export.simulation_rows(self.settings, self.nb_simulations, self.solver_name, self.results)
+            self.write_file(export.write_csv, path, rows)
 
 class ComparisonResultsWindow(ResultsWindow) :
     def __init__(self, parent, display, results, nb_simulations, settings):
@@ -275,46 +231,17 @@ class ComparisonResultsWindow(ResultsWindow) :
             self.main_layout.addLayout(self.stats_layout, 1)
             self.stats_layout.addLayout(self.btn_layout)
 
-    def save(self) :
-        if self.settings["save_format"] == ".json" :
-            self.export_json()
-        elif self.settings["save_format"] == ".csv" :
-            self.export_csv()
-
     def export_json(self) :
-        general_infos = self.get_general_infos()
-        solvers = []
-        for solver_name, result in self.results.items() :   
-            solver = self.get_solver_data(solver_name, result)
-            solvers.append(solver)
-        data = {"Simulation" : 
-                    {"General Infos" : general_infos,
-                     "Solvers" : solvers
-                    }
-                }
-        self.save_file_json(data)
+        path = self.ask_save_path("JSON Files (*.json)")
+        if path :
+            data = export.comparison_json(self.settings, self.nb_simulations, self.results)
+            self.write_file(export.write_json, path, data)
 
     def export_csv(self) :
-        data = []
-        for solver_name, results in self.results.items() :
-            data.append({
-            **self.get_general_infos(),
-            **self.get_solver_data(solver_name, results)
-            })
-        file_path, _ = QFileDialog.getSaveFileName(
-            self, "Save Results", filter="CSV Files (*.csv)"
-        )
-
-        if file_path:
-            with open(file_path, "w", newline="", encoding="utf-8") as file:
-                writer = csv.DictWriter(file, fieldnames=data[0].keys())
-                writer.writeheader()
-                writer.writerows(data)
-
-            QMessageBox.information(
-                self, "Information", "The results have correctly been saved"
-            )
-
+        path = self.ask_save_path("CSV Files (*.csv)")
+        if path :
+            data = export.comparison_rows(self.settings, self.nb_simulations, self.results)
+            self.write_file(export.write_csv, path, data)
 
 class GameResultsWindow(QDialog):
     def __init__(self, parent, secret, guesses, won, used_hints, settings):
@@ -533,17 +460,12 @@ class AnalyzeWindow(QDialog):
         self.close_btn.setEnabled(False)
         self.save_btn.setEnabled(False)
 
-        self.thread = QThread()
         self.worker = GameAnalyzer(self.settings, self.guesses)
-        self.worker.moveToThread(self.thread)
+        self.thread = start_worker(self, self.worker)
 
-        self.thread.started.connect(self.worker.run)
         self.worker.progress.connect(self.update_percentage)
         self.worker.finished.connect(self.display_results)
-
-        self.worker.finished.connect(self.thread.quit)
-        self.worker.finished.connect(self.worker.deleteLater)
-        self.thread.finished.connect(self.thread.deleteLater)
+        self.worker.failed.connect(lambda error: QMessageBox.critical(self, "Error", f"An error occurred during the analysis:\n{error}"))
 
         self.thread.start()
 
@@ -567,7 +489,7 @@ class AnalyzeWindow(QDialog):
             entropy = guess_analysis["entropy"]
             best_guess = guess_analysis["best_guess"]
             best_guess_entropy = guess_analysis["best_guess_entropy"]
-            quality = self.get_quality(entropy, best_guess_entropy, i == len(guesses_analyzed) - 1 and self.won)
+            quality = guess_quality(entropy, best_guess_entropy, i == len(guesses_analyzed) - 1 and self.won)
 
             gb_layout.addRow("Guess : ", self.create_pegs(guess))
             gb_layout.addRow("Guess quality : ", QLabel(f"{quality}"))
@@ -580,20 +502,6 @@ class AnalyzeWindow(QDialog):
         self.display_graph(entropies, self.graph2, "blue", "Player guess", self.graphlegend2)
         self.display_graph(best_entropies, self.graph2, "yellow", "Best guess", self.graphlegend2)
 
-    def get_quality(self, entropy, best_guess_entropy, won):
-        if won and entropy == 0:
-            return 100.00
-    
-        if best_guess_entropy <= 0:
-            return 0.0
-
-        quality = (
-            entropy / best_guess_entropy
-        ) * 100
-
-        return round(max(0.0, min(quality, 100.0)), 2)
-
-    
     def display_graph(self, list, graph, color, element, legend) :
         x = [i for i in range(len(list))]
         y = list

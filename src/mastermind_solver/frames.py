@@ -3,53 +3,17 @@ from PySide6.QtWidgets import (QColorDialog, QFrame, QWidget, QHBoxLayout, QVBox
                                QCheckBox, QFormLayout, QProgressBar, QScrollArea, QGridLayout, 
                                QMessageBox, QGraphicsOpacityEffect, QSlider, QTabWidget, QToolButton)
 from PySide6.QtGui import Qt, QIcon, QFontDatabase, QFont
-from PySide6.QtCore import QThread, QSize
+from PySide6.QtCore import QSize
 from .dialogs import SimulationResultsWindow, ComparisonResultsWindow, GameResultsWindow
-from .worker import Simulator, MastermindGame, start_worker, HintWorker
-from .solvers.excluding_random_solver import launch_excluding_random_solver, EXCLUDING_RANDOM_SOLVER_DESCRIPTION
-from .solvers.random_solver import launch_random_solver, RANDOM_SOLVER_DESCRIPTION
-from .solvers.six_colors_solver import launch_six_colors_solver, SIX_COLORS_SOLVER_DESCRIPTION
-from .solvers.excluding_six_colors_solver import launch_excluding_six_colors_solver, EXCLUDING_SIX_COLORS_SOLVER_DESCRIPTION
-from .solvers.excluding_solver import launch_excluding_solver, EXCLUDING_SOLVER_DESCRIPTION
-from .solvers.knuth_algorithm import launch_knuth_algorithm_solver, KNUTH_ALGORITHM_SOLVER_DESCRIPTION
-from .solvers.entropy_solver import launch_entropy_solver, ENTROPY_SOLVER_DESCRIPTION
-from .solvers.functions import color_list
+from .workers import Simulator, start_worker, HintWorker
+from .core.colors import COLORS
+from .core.game import MastermindGame
+from .core.difficulties import DIFFICULTIES
+from .core.history_store import save_entry, load_history, delete_entry
+from .solvers import SOLVERS
 from .config import find_path
-from .history import save_entry, load_history, delete_entry, HistoryEntry
+from .history import HistoryEntry
 import json
-
-DIFFICULTIES = {
-    "easy" : {"length" : 4, "nb_colors" : 6, 
-                "repetitions" : False, "max_attempts" : 12, "hints" : True, 
-                "max_hints" : 5
-    },
-    "normal" : {"length" : 4, "nb_colors" : 6, 
-                "repetitions" : True, "max_attempts" : 10, "hints" : True, 
-                "max_hints" : 3
-    },
-    "difficult" : {"length" : 5, "nb_colors" : 8, 
-                "repetitions" : True, "max_attempts" : 10, "hints" : False, 
-                "max_hints" : 0
-    }
-}
-
-SOLVER = {"Random Solver" : launch_random_solver,
-            "Excluding Random Solver" : launch_excluding_random_solver,
-            "Six Colors Solver" : launch_six_colors_solver,
-            "Excluding Six Colors Solver" : launch_excluding_six_colors_solver,
-            "Excluding Solver" : launch_excluding_solver,
-            "Knuth Algorithm Solver" : launch_knuth_algorithm_solver,
-            "Entropy Solver" : launch_entropy_solver
-}
-
-SOLVER_DESCRIPTION = {"Random Solver" : RANDOM_SOLVER_DESCRIPTION,
-                    "Excluding Random Solver" : EXCLUDING_RANDOM_SOLVER_DESCRIPTION,
-                    "Six Colors Solver" : SIX_COLORS_SOLVER_DESCRIPTION,
-                    "Excluding Six Colors Solver" : EXCLUDING_SIX_COLORS_SOLVER_DESCRIPTION,
-                    "Excluding Solver" : EXCLUDING_SOLVER_DESCRIPTION,
-                    "Knuth Algorithm Solver" : KNUTH_ALGORITHM_SOLVER_DESCRIPTION,
-                    "Entropy Solver" : ENTROPY_SOLVER_DESCRIPTION
-}
 
 FONT_SIZE = [10, 12, 14]
 
@@ -78,7 +42,7 @@ class HomePageFrame(QWidget) :
         self.pegs_layout.setContentsMargins(15, 20, 15, 15)
         self.pegs_layout.setSpacing(5)
         self.pegs_layout.addStretch()
-        colors = [color_list[i] for i in range(game_settings["nb_colors"])]
+        colors = [COLORS[i] for i in range(game_settings["nb_colors"])]
         for color in colors :
             btn = QPushButton()
             btn.setFixedSize(25, 25)
@@ -179,7 +143,7 @@ class SimulationFrame(QWidget) :
         self.main_layout.addWidget(self.sim_settings_gb)
         #=====Modele=====#
         self.modele_choice_cb = QComboBox()
-        self.modele_choice_cb.addItems(SOLVER.keys())
+        self.modele_choice_cb.addItems(SOLVERS.keys())
         self.layout_sim_settings_gb.addRow("Modele : ", self.modele_choice_cb)
         #=====Nb sim=====#
         self.nb_simulations_sb = QSpinBox(maximum=9999, minimum=1, wrapping=True)
@@ -279,7 +243,7 @@ class SimulationFrame(QWidget) :
 
         self.nb_simulations = self.nb_simulations_sb.value()
         solver_name = self.modele_choice_cb.currentText()
-        self.worker = Simulator([(solver_name, SOLVER[solver_name])], self.nb_simulations, self.settings)
+        self.worker = Simulator([(solver_name, SOLVERS[solver_name].run)], self.nb_simulations, self.settings)
         self.thread = start_worker(self, self.worker)
         
         self.worker.progress.connect(self.update_percentage)
@@ -366,7 +330,7 @@ class ComparisonFrame(QWidget) :
         self.model_scroll_area.setWidget(self.model_scroll_widget)
         counter = 0
         self.solver_checkboxes = {}
-        for solver_name in SOLVER.keys() :
+        for solver_name in SOLVERS.keys() :
             solver_chb = QCheckBox(solver_name)
             solver_chb.setChecked(True)
             solver_chb.toggled.connect(self.chb_changed)
@@ -466,7 +430,7 @@ class ComparisonFrame(QWidget) :
         self.run_comp_btn.setEnabled(False)
         self.nb_simulations = self.nb_simulations_sb.value()
 
-        selected_solver = [(name, SOLVER[name]) for name, checkbox in self.solver_checkboxes.items() if checkbox.isChecked()]
+        selected_solver = [(name, SOLVERS[name].run) for name, checkbox in self.solver_checkboxes.items() if checkbox.isChecked()]
         self.progress_bars = {}
 
         self.probar_scroll_area = QScrollArea()
@@ -580,7 +544,7 @@ class PlayFrame(QWidget) :
         self.main_layout.addLayout(self.palette_layout)
         self.palette_layout.addStretch()
         #==Buttons==#
-        self.colors = [color_list[i] for i in range(self.settings["nb_colors"])]
+        self.colors = [COLORS[i] for i in range(self.settings["nb_colors"])]
         self.color_btns = []
         for color in self.colors :
             btn = QPushButton()
@@ -682,7 +646,7 @@ class PlayFrame(QWidget) :
             label.update()
 
     def end_game(self, won) :
-        save_entry("game", {"secret": self.game.secret_combination,
+        save_entry("game", {"secret": self.game.secret_combination_colors,
                     "guesses": self.guesses, "won": won, "used_hints" : self.used_hints, "settings" : self.settings})
         if won:
             QMessageBox.information(
@@ -762,8 +726,8 @@ class PlayFrame(QWidget) :
         else :
             self.hint_btn.setText(f"Hint ({hints_left})")
 
-    def hint_failed(self):
-        QMessageBox.critical(self, "Error", "Could not provide any hint")
+    def hint_failed(self, error):
+        QMessageBox.critical(self, "Error", f"Could not provide any hint: {error}")
 
     def set_waiting(self, waiting):
         self.parent.sidebar.enabled(not waiting)
@@ -1114,8 +1078,8 @@ class InformationFrame(QWidget) :
         self.scroll_area_solvers.setWidget(self.scroll_area_solvers_widget)
         self.tab_widget.addTab(self.scroll_area_solvers, "Solvers")
         
-        for solver_name, description in SOLVER_DESCRIPTION.items() :
-            title, label = self.create_description(solver_name, description)
+        for solver_name, solver in SOLVERS.items() :
+            title, label = self.create_description(solver_name, solver.description)
             self.scroll_area_solvers_layout.addWidget(title)
             self.scroll_area_solvers_layout.addWidget(label)
             
