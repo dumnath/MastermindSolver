@@ -1,18 +1,21 @@
 from PySide6.QtWidgets import (QColorDialog, QFrame, QWidget, QHBoxLayout, QVBoxLayout, 
                                QLabel, QPushButton, QGroupBox, QComboBox, QSpinBox, 
                                QCheckBox, QFormLayout, QProgressBar, QScrollArea, QGridLayout, 
-                               QMessageBox, QGraphicsOpacityEffect, QSlider, QTabWidget, QToolButton)
-from PySide6.QtGui import Qt, QIcon, QFontDatabase, QFont
-from PySide6.QtCore import QSize
-from .dialogs import SimulationResultsWindow, ComparisonResultsWindow, GameResultsWindow
-from .workers import Simulator, start_worker, HintWorker
-from .core.colors import COLORS
-from .core.game import MastermindGame
-from .core.difficulties import DIFFICULTIES
-from .core.history_store import save_entry, load_history, delete_entry
-from .solvers import SOLVERS
-from .config import find_path
-from .history import HistoryEntry
+                               QMessageBox, QSlider, QTabWidget, QToolButton)
+from PySide6.QtGui import QIcon, QFontDatabase, QFont
+from PySide6.QtCore import QSize, Qt
+from mastermind_solver.ui.dialogs import SimulationResultsWindow, ComparisonResultsWindow, GameResultsWindow
+from mastermind_solver.workers import Simulator, start_worker, HintWorker
+from mastermind_solver.core.colors import COLORS
+from mastermind_solver.core.game import MastermindGame
+from mastermind_solver.core.difficulties import DIFFICULTIES
+from mastermind_solver.core.history_store import save_entry, load_history, delete_entry
+from mastermind_solver.solvers import SOLVERS
+from mastermind_solver.config import find_path
+from mastermind_solver.ui.widgets.history_entry import HistoryEntry
+from mastermind_solver.ui.widgets.pegs import create_palette_button, fill_board, set_color, unfade, fade
+from mastermind_solver.ui.style import refresh
+from mastermind_solver.ui.widgets.stat_options import StatOptions, BASIC, ADVANCED
 import json
 
 FONT_SIZE = [10, 12, 14]
@@ -42,12 +45,8 @@ class HomePageFrame(QWidget) :
         self.pegs_layout.setContentsMargins(15, 20, 15, 15)
         self.pegs_layout.setSpacing(5)
         self.pegs_layout.addStretch()
-        colors = [COLORS[i] for i in range(game_settings["nb_colors"])]
-        for color in colors :
-            btn = QPushButton()
-            btn.setFixedSize(25, 25)
-            btn.setProperty("role", "palette")
-            btn.setProperty("color", color)
+        for color in COLORS[:game_settings["nb_colors"]] :
+            btn = create_palette_button(color)
             btn.setEnabled(False)
             self.pegs_layout.addWidget(btn)
         self.pegs_layout.addStretch()
@@ -161,32 +160,12 @@ class SimulationFrame(QWidget) :
         self.layout_results_gb.setSpacing(15)
         self.results_gb.setLayout(self.layout_results_gb)
         self.left_layout.addWidget(self.results_gb)
-        #Total Time#
-        self.show_total_time_chb = QCheckBox("Show Total Time")
-        self.show_total_time_chb.setChecked(True)
-        self.layout_results_gb.addWidget(self.show_total_time_chb)
-        #Average Time#
-        self.show_average_time_chb = QCheckBox("Show Average Time")
-        self.show_average_time_chb.setChecked(True)
-        self.layout_results_gb.addWidget(self.show_average_time_chb)
-        #Average guesses#
-        self.show_average_guesses_chb = QCheckBox("Show Average Guesses")
-        self.show_average_guesses_chb.setChecked(True)
-        self.layout_results_gb.addWidget(self.show_average_guesses_chb)
-        #Min Guesses#
-        self.show_min_guesses_chb = QCheckBox("Show Minimum Guesses")
-        self.show_min_guesses_chb.setChecked(True)
-        self.layout_results_gb.addWidget(self.show_min_guesses_chb)
-        #Max Guesses#
-        self.show_max_guesses_chb = QCheckBox("Show Maximum Guesses")
-        self.show_max_guesses_chb.setChecked(True)
-        self.layout_results_gb.addWidget(self.show_max_guesses_chb)
-
+        self.stats = StatOptions(basic_prefix="Show ", checked=BASIC)
+        self.stats.add_to(self.layout_results_gb, BASIC)
         #===== SEPARATOR =====#
         self.separator = QFrame()
         self.separator.setFrameShape(QFrame.VLine)
         self.result_layout.addWidget(self.separator)
-
         #==== RIGHT PANEL =====#
         self.right_layout = QVBoxLayout()
         self.result_layout.addLayout(self.right_layout, 5)
@@ -196,24 +175,7 @@ class SimulationFrame(QWidget) :
         self.adv_layout_results_gb.setSpacing(15)
         self.adv_results_gb.setLayout(self.adv_layout_results_gb)
         self.right_layout.addWidget(self.adv_results_gb)
-        #Median#
-        self.median_chb = QCheckBox("Median")
-        self.adv_layout_results_gb.addWidget(self.median_chb)
-        #Quartiles#
-        self.quartiles_chb = QCheckBox("Quartiles")
-        self.adv_layout_results_gb.addWidget(self.quartiles_chb)
-        #Interquartile Range#
-        self.iqr_chb = QCheckBox("Interquartile Range")
-        self.adv_layout_results_gb.addWidget(self.iqr_chb)
-        #Standard Deviation#
-        self.std_dev_chb = QCheckBox("Standard Deviation")
-        self.adv_layout_results_gb.addWidget(self.std_dev_chb)
-        #Variance#
-        self.variance_chb = QCheckBox("Variance")
-        self.adv_layout_results_gb.addWidget(self.variance_chb) 
-        #Modele Distribution#
-        self.modele_distribution_chb = QCheckBox("Modele Distribution Graph")
-        self.adv_layout_results_gb.addWidget(self.modele_distribution_chb)
+        self.stats.add_to(self.adv_layout_results_gb, ADVANCED)
         #=====Progress Bar=====#
         self.progress_bar = QProgressBar(minimum=0, maximum=100, value=0, textVisible=True)
         self.main_layout.addWidget(self.progress_bar)
@@ -224,22 +186,11 @@ class SimulationFrame(QWidget) :
 
     def run_simulation(self) :
         self.parent.sidebar.enabled(False)
-        #=====Disable basic simulation=====#
+        #=====Disable simulation=====#
         self.run_simulation_btn.setEnabled(False)
         self.modele_choice_cb.setEnabled(False)
         self.nb_simulations_sb.setEnabled(False)
-        self.show_total_time_chb.setEnabled(False)
-        self.show_average_time_chb.setEnabled(False)
-        self.show_average_guesses_chb.setEnabled(False)
-        self.show_min_guesses_chb.setEnabled(False)
-        self.show_max_guesses_chb.setEnabled(False)
-        #=====Disable advanced simulation=====#
-        self.median_chb.setEnabled(False)
-        self.quartiles_chb.setEnabled(False)
-        self.iqr_chb.setEnabled(False)
-        self.std_dev_chb.setEnabled(False)
-        self.variance_chb.setEnabled(False)
-        self.modele_distribution_chb.setEnabled(False)
+        self.stats.set_enabled(False)
 
         self.nb_simulations = self.nb_simulations_sb.value()
         solver_name = self.modele_choice_cb.currentText()
@@ -256,17 +207,7 @@ class SimulationFrame(QWidget) :
         QMessageBox.critical(self, "Error", f"Error while simulating : {error}")
 
     def display_results(self, simulator_results) :
-        display = {"total_time" : self.show_total_time_chb.isChecked(),
-                   "average_time" : self.show_average_time_chb.isChecked(),
-                   "average_guesses" : self.show_average_guesses_chb.isChecked(),
-                   "min_guesses" : self.show_min_guesses_chb.isChecked(), 
-                   "max_guesses" : self.show_max_guesses_chb.isChecked(),
-                   "median" : self.median_chb.isChecked(),
-                   "quartiles" : self.quartiles_chb.isChecked(),
-                   "iqr" : self.iqr_chb.isChecked(),
-                   "std_dev" : self.std_dev_chb.isChecked(),
-                   "variance" : self.variance_chb.isChecked(),
-                   "graph" : self.modele_distribution_chb.isChecked()}
+        display = self.stats.values()
         solver_name = next(iter(simulator_results))
         results = simulator_results[solver_name]
 
@@ -276,22 +217,11 @@ class SimulationFrame(QWidget) :
         self.results_display = SimulationResultsWindow(self.parent, display, results, self.nb_simulations, solver_name, self.settings)
         self.results_display.exec()
         self.parent.sidebar.enabled(True)
-        #=====Enable Basic Simulation=====#
+        #=====Enable Simulation=====#
         self.run_simulation_btn.setEnabled(True)
         self.modele_choice_cb.setEnabled(True)
         self.nb_simulations_sb.setEnabled(True)
-        self.show_total_time_chb.setEnabled(True)
-        self.show_average_time_chb.setEnabled(True)
-        self.show_average_guesses_chb.setEnabled(True)
-        self.show_min_guesses_chb.setEnabled(True)
-        self.show_max_guesses_chb.setEnabled(True)
-        #=====Enable advanced simulation=====#
-        self.median_chb.setEnabled(True)
-        self.quartiles_chb.setEnabled(True)
-        self.iqr_chb.setEnabled(True)
-        self.std_dev_chb.setEnabled(True)
-        self.variance_chb.setEnabled(True)
-        self.modele_distribution_chb.setEnabled(True)
+        self.stats.set_enabled(True)
         #=====Reset the progress bars=====#
         self.progress_bar.setValue(0)
 
@@ -351,50 +281,8 @@ class ComparisonFrame(QWidget) :
 
         self.scroll_area.setWidget(self.scroll_widget)
         self.layout_results_gb.addWidget(self.scroll_area)
-        #Total Time#
-        self.total_time_chb = QCheckBox("Total Time")
-        self.total_time_chb.setChecked(True)
-        self.scroll_layout.addWidget(self.total_time_chb)
-        #Average Time#
-        self.average_time_chb = QCheckBox("Average Time")
-        self.average_time_chb.setChecked(True)
-        self.scroll_layout.addWidget(self.average_time_chb)
-        #Average guesses#
-        self.average_guesses_chb = QCheckBox("Average Guesses")
-        self.average_guesses_chb.setChecked(True)
-        self.scroll_layout.addWidget(self.average_guesses_chb)
-        #Min Guesses#
-        self.min_guesses_chb = QCheckBox("Minimum Guesses")
-        self.min_guesses_chb.setChecked(True)
-        self.scroll_layout.addWidget(self.min_guesses_chb)
-        #Max Guesses#
-        self.max_guesses_chb = QCheckBox("Maximum Guesses")
-        self.max_guesses_chb.setChecked(True)
-        self.scroll_layout.addWidget(self.max_guesses_chb)
-        #Median#
-        self.median_chb = QCheckBox("Median")
-        self.median_chb.setChecked(True)
-        self.scroll_layout.addWidget(self.median_chb)
-        #Quartiles#
-        self.quartiles_chb = QCheckBox("Quartiles")
-        self.quartiles_chb.setChecked(True)
-        self.scroll_layout.addWidget(self.quartiles_chb)
-        #Interquartile Range#
-        self.iqr_chb = QCheckBox("Interquartile Range")
-        self.iqr_chb.setChecked(True)
-        self.scroll_layout.addWidget(self.iqr_chb)
-        #Standard Deviation#
-        self.std_dev_chb = QCheckBox("Standard Deviation")
-        self.std_dev_chb.setChecked(True)
-        self.scroll_layout.addWidget(self.std_dev_chb)
-        #Variance#
-        self.variance_chb = QCheckBox("Variance")
-        self.variance_chb.setChecked(True)
-        self.scroll_layout.addWidget(self.variance_chb)
-        #Modele Distribution#
-        self.modele_distribution_chb = QCheckBox("Modele Distribution Graph") 
-        self.modele_distribution_chb.setChecked(True)   
-        self.scroll_layout.addWidget(self.modele_distribution_chb)
+        self.stats = StatOptions()
+        self.stats.add_to(self.scroll_layout, BASIC+ADVANCED)
         #=====Simulation Btn=====#
         self.run_comp_btn = QPushButton("Run Comparison")
         self.run_comp_btn.clicked.connect(self.run_comparison)
@@ -416,17 +304,7 @@ class ComparisonFrame(QWidget) :
         self.nb_simulations_sb.setEnabled(False)
         for chb in self.solver_checkboxes.values() :
             chb.setEnabled(False)
-        self.total_time_chb.setEnabled(False)
-        self.average_time_chb.setEnabled(False)
-        self.average_guesses_chb.setEnabled(False)
-        self.min_guesses_chb.setEnabled(False)
-        self.max_guesses_chb.setEnabled(False)
-        self.median_chb.setEnabled(False)
-        self.quartiles_chb.setEnabled(False)
-        self.iqr_chb.setEnabled(False)
-        self.std_dev_chb.setEnabled(False)
-        self.variance_chb.setEnabled(False)
-        self.modele_distribution_chb.setEnabled(False)
+        self.stats.set_enabled(False)
         self.run_comp_btn.setEnabled(False)
         self.nb_simulations = self.nb_simulations_sb.value()
 
@@ -460,18 +338,7 @@ class ComparisonFrame(QWidget) :
         QMessageBox.critical(self, "Error", f"Error while simulating : {error}")
 
     def all_simulations_finished(self, results):
-        display = {"total_time" : self.total_time_chb.isChecked(),
-                   "average_time" : self.average_time_chb.isChecked(),
-                   "average_guesses" : self.average_guesses_chb.isChecked(),
-                   "min_guesses" : self.min_guesses_chb.isChecked(),
-                   "max_guesses" : self.max_guesses_chb.isChecked(),
-                   "median" : self.median_chb.isChecked(),
-                   "quartiles" : self.quartiles_chb.isChecked(),
-                   "iqr" : self.iqr_chb.isChecked(),
-                   "std_dev" : self.std_dev_chb.isChecked(),
-                   "variance" : self.variance_chb.isChecked(),
-                   "graph" : self.modele_distribution_chb.isChecked()
-        }
+        display = self.stats.values()
         save_entry("comparison", {"results": results, "nb": self.nb_simulations,
                           "display": display, "settings": dict(self.settings)})
         self.results_display = ComparisonResultsWindow(self.parent, display, results, self.nb_simulations, self.settings)
@@ -481,17 +348,7 @@ class ComparisonFrame(QWidget) :
         self.nb_simulations_sb.setEnabled(True)
         for chb in self.solver_checkboxes.values() :
             chb.setEnabled(True)
-        self.total_time_chb.setEnabled(True)
-        self.average_time_chb.setEnabled(True)
-        self.average_guesses_chb.setEnabled(True)
-        self.min_guesses_chb.setEnabled(True)
-        self.max_guesses_chb.setEnabled(True)
-        self.median_chb.setEnabled(True)
-        self.quartiles_chb.setEnabled(True)
-        self.iqr_chb.setEnabled(True)
-        self.std_dev_chb.setEnabled(True)
-        self.variance_chb.setEnabled(True)
-        self.modele_distribution_chb.setEnabled(True)
+        self.stats.set_enabled(True)
         self.run_comp_btn.setEnabled(True)
         self.main_layout.removeWidget(self.probar_scroll_area)
         self.probar_scroll_area.deleteLater()       
@@ -520,24 +377,8 @@ class PlayFrame(QWidget) :
         self.board_layout = QGridLayout()
         self.board_layout.setContentsMargins(100, 0, 100, 0)
         self.main_layout.addLayout(self.board_layout)
-        #=====Attempts Labels=====#
-        self.pegs = {}
-        for i in range(self.settings["max_attempts"]) :
-            for j in range(self.settings["length"]) :
-                label = QLabel()
-                label.setProperty("role", "peg")
-                self.pegs[(i, j)] = label
-                self.board_layout.addWidget(label, i, j)
-                self.board_layout.setColumnMinimumWidth(j, 70)
-        #=====Feedback Labels=====#
-        self.feedback_pegs = {}
-        for i in range(self.settings["max_attempts"]) :
-            for j in range(self.settings["length"]) :
-                label = QLabel()
-                label.setProperty("role", "feedback")
-                self.feedback_pegs[(i, j)] = label
-                self.board_layout.addWidget(label, i, j+self.settings["length"])
-                self.board_layout.setColumnMinimumWidth(j+self.settings["length"], 10)
+        #=====Attempts & Feedback Labels=====#
+        self.pegs, self.feedback_pegs = fill_board(self.board_layout, self.settings["max_attempts"], self.settings["length"])
         #========== PALETTE LAYOUT ==========#
         #====================================#
         self.palette_layout = QHBoxLayout()
@@ -547,10 +388,7 @@ class PlayFrame(QWidget) :
         self.colors = [COLORS[i] for i in range(self.settings["nb_colors"])]
         self.color_btns = []
         for color in self.colors :
-            btn = QPushButton()
-            btn.setFixedSize(25, 25)
-            btn.setProperty("role", "palette")
-            btn.setProperty("color", color)
+            btn = create_palette_button(color)
             btn.clicked.connect(lambda checked=False, color=color : self.color_button_clicked(color))
             self.color_btns.append(btn)
             self.palette_layout.addWidget(btn)
@@ -591,24 +429,15 @@ class PlayFrame(QWidget) :
         if self.game.add_color(color) : 
             column = len(self.game.current_guess) -1
             peg = self.pegs[(self.current_row, column)]
-            peg.setProperty("color", color)
-            peg.setGraphicsEffect(None)
-            peg.style().unpolish(peg)
-            peg.style().polish(peg)
-            peg.update()
+            set_color(peg, color)
+            unfade(peg)
 
     def cancel_button_clicked(self) :
         if self.game.remove_color() :
             column = len(self.game.current_guess)
             peg = self.pegs[(self.current_row, column)]
-
-            opacity_effect = QGraphicsOpacityEffect(peg)
-            opacity_effect.setOpacity(0.5)
-            peg.setGraphicsEffect(opacity_effect)
-
-            peg.style().unpolish(peg)
-            peg.style().polish(peg)
-            peg.update()
+            fade(peg)
+            refresh(peg)
 
     def check_button_clicked(self) :
         results = self.game.check()
@@ -634,16 +463,10 @@ class PlayFrame(QWidget) :
     def display_feedback(self, well_placed, wrong_placed) :
         for i in range(well_placed) :
             label = self.feedback_pegs[(self.current_row, i)]
-            label.setProperty("color","black")
-            label.style().unpolish(label)
-            label.style().polish(label)
-            label.update()
+            set_color(label, "black")
         for i in range(wrong_placed) :
             label = self.feedback_pegs[(self.current_row, i+well_placed)]
-            label.setProperty("color", "white")
-            label.style().unpolish(label)
-            label.style().polish(label)
-            label.update()
+            set_color(label, "white")
 
     def end_game(self, won) :
         save_entry("game", {"secret": self.game.secret_combination_colors,
@@ -676,18 +499,10 @@ class PlayFrame(QWidget) :
         self.current_row = 0
 
         for peg in self.pegs.values() :
-            peg.setProperty("color", "")
-            peg.setGraphicsEffect(None)
-            peg.style().unpolish(peg)
-            peg.style().polish(peg)
-            peg.update()
-
+            set_color(peg, "")
+            unfade(peg)
         for peg in self.feedback_pegs.values() :
-            peg.setProperty("color", "")
-            peg.style().unpolish(peg)
-            peg.style().polish(peg)
-            peg.update()
-
+            set_color(peg, "")
         self.check_btn.setEnabled(True)
 
         for btn in self.color_btns:
@@ -712,14 +527,8 @@ class PlayFrame(QWidget) :
 
         for i in range(len(best_guess)) :
             label = self.pegs[(self.current_row, i)]
-            label.setProperty("color", best_guess[i])
-
-            label.style().unpolish(label)
-            label.style().polish(label)
-            label.update()
-            opacity_effect = QGraphicsOpacityEffect(label) 
-            opacity_effect.setOpacity(0.5) 
-            label.setGraphicsEffect(opacity_effect)
+            set_color(label, best_guess[i])
+            fade(label)
         if hints_left <= 0:
             self.hint_btn.setText("Hint")
             self.hint_btn.setEnabled(False)
