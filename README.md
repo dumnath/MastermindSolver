@@ -7,7 +7,7 @@ Play against the computer, ask for hints, then see how good each of your guesses
 ## Features
 
 - **Play** – Crack a random secret code with colored pegs. Black pegs mean "right color, right place", white pegs mean "right color, wrong place". Hints are computed with the entropy solver.
-- **Game analysis** – After a game, see for each guess its entropy, the entropy of the best possible guess, a quality score, and how many combinations were still possible. The highest the entropy is, the best the guess is.
+- **Game analysis** – After a game, see for each guess its entropy, the entropy of the best possible guess, a quality score, and how many combinations were still possible. The highest the entropy is, the best the guess is. To know more about Shannon Entropy : [Shannon Entropy, Wikipedia](https://en.wikipedia.org/wiki/Entropy_(information_theory))
 - **Simulate** – Run one solver for any number of games and get detailed statistics.
 - **Compare** – Run several solvers one after the other on the same settings and compare their distributions on a single graph.
 - **History** – Every game, simulation and comparison is saved automatically. Re-open or delete any entry later.
