@@ -138,7 +138,7 @@ class PlayFrame(QWidget) :
             QMessageBox.information(
                 self,
                 "Game Over",
-                f"You lost!\nThe code was: {' '.join(self.game.secret_combination)}"
+                f"You lost!\nThe code was: {' '.join(self.game.secret_combination_colors)}"
             )
 
         self.check_btn.setEnabled(False)
