@@ -1,4 +1,4 @@
-from core.rules import create_combination, create_S, feedback, sort
+from mastermind_solver.core.rules import create_combination, create_S, feedback, sort
 
 def play_by_filtering(first_guess, choose):
     def play(length, nb_colors, repetitions, rng):

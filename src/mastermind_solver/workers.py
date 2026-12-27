@@ -1,5 +1,5 @@
 from PySide6.QtCore import QObject, Signal, QThread
-from core.analysis import analyze_game
+from mastermind_solver.core.analysis import analyze_game
 
 def start_worker(owner, worker):
     thread = QThread(owner)

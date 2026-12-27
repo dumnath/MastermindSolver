@@ -1,7 +1,7 @@
 from .colors import EQUIVALENCES, REVERSE_EQUIVALENCES
 from .entropy import best_entropy_guess, entropy
 from .rules import create_S, sort
-from core.stats import average
+from .stats import average
 
 def analyze_game(settings, guesses, progress_callback=None) :
         S_complet = create_S(settings["length"], settings["nb_colors"], settings["repetitions"])
