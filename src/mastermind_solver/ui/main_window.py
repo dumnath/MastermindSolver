@@ -2,7 +2,7 @@ from PySide6.QtWidgets import QMainWindow, QApplication, QWidget, QHBoxLayout
 from PySide6.QtGui import QIcon, QFont, QColor
 from PySide6.QtCore import QFile, QTextStream
 from mastermind_solver.ui.sidebar import SideBar
-from mastermind_solver.ui.frames import HomePageFrame, SimulationFrame, ComparisonFrame, PlayFrame, SettingsFrame, InformationFrame, HistoryFrame
+from mastermind_solver.ui.pages import HomePageFrame, SimulationFrame, ComparisonFrame, PlayFrame, SettingsFrame, InformationFrame, HistoryFrame
 from mastermind_solver.config import config_path
 import tomlkit as tlk
 
